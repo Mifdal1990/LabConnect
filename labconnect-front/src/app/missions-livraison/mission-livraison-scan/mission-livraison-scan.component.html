@@ -1,0 +1,368 @@
+
+<div class="scan-page">
+
+  <!-- En-tête -->
+  <header class="page-header">
+    <div class="header-content">
+      <h1>Scanner les échantillons</h1>
+      <p>
+        Scannez le QR code du tube pour confirmer sa prise en charge.
+      </p>
+    </div>
+
+    <div class="mission-badge" *ngIf="missionId">
+      <span class="badge-label">Mission :</span>
+      <strong>{{ missionId }}</strong>
+    </div>
+  </header>
+
+  <!-- Contenu principal -->
+  <div class="scan-layout">
+
+    <!-- Zone caméra et saisie manuelle -->
+    <section class="scan-card">
+
+      <div class="card-title">
+        <div class="title-icon">
+          <span>⌗</span>
+        </div>
+
+        <div>
+          <h2>Lecture du QR code</h2>
+          <p>Placez le QR code du tube devant la caméra.</p>
+        </div>
+      </div>
+
+      <!-- Zone caméra -->
+      <div class="camera-container">
+
+        <!-- Conteneur utilisé par html5-qrcode -->
+        <div
+          id="qr-reader"
+          [class.camera-visible]="cameraActive">
+        </div>
+
+        <!-- État initial -->
+        <div
+          class="camera-placeholder"
+          *ngIf="!cameraActive">
+
+          <div class="camera-icon">
+            <span>⌗</span>
+          </div>
+
+          <h3>Caméra désactivée</h3>
+
+          <p>
+            Activez la caméra pour scanner le QR code
+            présent sur le tube.
+          </p>
+
+          <span class="camera-hint">
+            Utilisez de préférence la caméra arrière.
+          </span>
+
+        </div>
+
+        <!-- Cadre de lecture -->
+        <div
+          class="scan-frame"
+          *ngIf="cameraActive">
+
+          <span class="scan-line"></span>
+
+          <span class="corner corner-top-left"></span>
+          <span class="corner corner-top-right"></span>
+          <span class="corner corner-bottom-left"></span>
+          <span class="corner corner-bottom-right"></span>
+
+        </div>
+
+        <!-- Indicateur caméra active -->
+        <div
+          class="camera-indicator"
+          *ngIf="cameraActive">
+
+          <span class="indicator-dot"></span>
+          Caméra active
+
+        </div>
+
+      </div>
+
+      <!-- Commandes caméra -->
+      <div class="camera-actions">
+
+        <button
+          type="button"
+          class="btn-primary"
+          *ngIf="!cameraActive"
+          (click)="demarrerCamera()"
+          [disabled]="chargement">
+
+          <span class="button-icon">⌗</span>
+          Activer la caméra
+
+        </button>
+
+        <button
+          type="button"
+          class="btn-secondary"
+          *ngIf="cameraActive"
+          (click)="arreterCamera()">
+
+          Arrêter la caméra
+
+        </button>
+
+      </div>
+
+      <!-- Séparateur -->
+      <div class="separator">
+        <span>OU</span>
+      </div>
+
+      <!-- Saisie manuelle -->
+      <div class="manual-entry">
+
+        <div class="manual-title">
+          <div>
+            <h3>Saisie manuelle</h3>
+            <p>Vous pouvez également saisir le code du tube.</p>
+          </div>
+        </div>
+
+        <label for="codeQR">
+          Code QR de l'échantillon
+        </label>
+
+        <div class="input-group">
+
+          <input
+            id="codeQR"
+            type="text"
+            name="codeQR"
+            [(ngModel)]="codeSaisi"
+            placeholder="Exemple : ECH-ABC123..."
+            autocomplete="off"
+            (keyup.enter)="rechercherEchantillon()"
+          />
+
+          <button
+            type="button"
+            class="btn-primary btn-verify"
+            (click)="rechercherEchantillon()"
+            [disabled]="chargement || !codeSaisi.trim()">
+
+            Vérifier
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- Informations de l'échantillon -->
+    <section class="result-card">
+
+      <div class="card-title">
+        <div class="title-icon result-icon">
+          <span>▤</span>
+        </div>
+
+        <div>
+          <h2>Informations de l'échantillon</h2>
+          <p>Résultat de la lecture et validation.</p>
+        </div>
+      </div>
+
+      <!-- Chargement -->
+      <div
+        class="loading"
+        *ngIf="chargement">
+
+        <div class="loading-spinner"></div>
+
+        <p>Vérification en cours...</p>
+
+      </div>
+
+      <!-- Aucun échantillon -->
+      <div
+        class="empty-state"
+        *ngIf="!echantillon && !chargement">
+
+        <div class="empty-icon">
+          ▤
+        </div>
+
+        <h3>Aucun échantillon sélectionné</h3>
+
+        <p>
+          Scannez un QR code ou saisissez son code
+          manuellement pour afficher les informations.
+        </p>
+
+      </div>
+
+      <!-- Détails de l'échantillon -->
+      <div
+        class="sample-details"
+        *ngIf="echantillon">
+
+        <!-- Code QR -->
+        <div class="sample-code">
+
+          <span>Code QR de l'échantillon</span>
+
+          <strong>
+            {{ echantillon.codeBarreQR }}
+          </strong>
+
+        </div>
+
+        <!-- Identifiant -->
+        <div class="detail-row">
+          <span>Identifiant</span>
+
+          <strong>
+            {{ echantillon.id }}
+          </strong>
+        </div>
+
+        <!-- Demande -->
+        <div class="detail-row">
+          <span>Demande d'analyse</span>
+
+          <strong>
+            {{ echantillon.demande?.reference || echantillon.demande?.id || '—' }}
+          </strong>
+        </div>
+
+        <!-- Mission -->
+        <div class="detail-row">
+          <span>Mission de livraison</span>
+
+          <strong>
+            {{ echantillon.missionLivraison?.id || missionId || '—' }}
+          </strong>
+        </div>
+
+        <!-- Statut -->
+        <div class="detail-row">
+          <span>Statut actuel</span>
+
+          <strong
+            class="status"
+            [class.status-success]="echantillon.statut === 'PRELEVE'"
+            [class.status-progress]="echantillon.statut === 'EN_TRANSIT'"
+            [class.status-delivered]="echantillon.statut === 'RECU_LABO'">
+
+            {{ echantillon.statut }}
+
+          </strong>
+        </div>
+
+        <!-- Message si PRELEVE -->
+        <div
+          class="validation-message"
+          *ngIf="echantillon.statut === 'PRELEVE'">
+
+          <span class="validation-icon">!</span>
+
+          <div>
+            <strong>Prêt à être pris en charge</strong>
+
+            <p>
+              Vérifiez le code et confirmez la récupération
+              de cet échantillon.
+            </p>
+          </div>
+
+        </div>
+
+        <!-- Message si EN_TRANSIT -->
+        <div
+          class="validation-message success"
+          *ngIf="echantillon.statut === 'EN_TRANSIT'">
+
+          <span class="validation-icon">✓</span>
+
+          <div>
+            <strong>Prise en charge effectuée</strong>
+
+            <p>
+              Cet échantillon est déjà pris en charge
+              par le service de livraison.
+            </p>
+          </div>
+
+        </div>
+
+        <!-- Message si RECU_LABO -->
+        <div
+          class="validation-message success"
+          *ngIf="echantillon.statut === 'RECU_LABO'">
+
+          <span class="validation-icon">✓</span>
+
+          <div>
+            <strong>Échantillon livré</strong>
+
+            <p>
+              Cet échantillon a déjà été réceptionné
+              par le laboratoire.
+            </p>
+          </div>
+
+        </div>
+
+        <!-- Confirmation prise en charge -->
+        <button
+          type="button"
+          class="btn-confirm"
+          *ngIf="echantillon.statut === 'PRELEVE'"
+          (click)="confirmerPriseEnCharge()"
+          [disabled]="chargement">
+
+          <span>✓</span>
+          Confirmer la prise en charge
+
+        </button>
+
+        <!-- Nouveau scan -->
+        <button
+          type="button"
+          class="btn-secondary full-width"
+          (click)="nouveauScan()"
+          [disabled]="chargement">
+
+          Scanner un autre échantillon
+
+        </button>
+
+      </div>
+
+    </section>
+
+  </div>
+
+  <!-- Messages globaux -->
+  <div
+    class="alert-message"
+    *ngIf="message"
+    [class.alert-success]="typeMessage === 'success'"
+    [class.alert-error]="typeMessage === 'error'"
+    [class.alert-info]="typeMessage === 'info'">
+
+    <span class="alert-icon">
+      {{ typeMessage === 'success' ? '✓' : typeMessage === 'error' ? '!' : 'i' }}
+    </span>
+
+    <span>{{ message }}</span>
+
+  </div>
+
+</div>

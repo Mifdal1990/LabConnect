@@ -1,0 +1,628 @@
+<section class="page-demandes">
+
+  <header class="page-entete">
+    <div>
+      <span class="sur-titre">LABCONNECT / LABORATOIRE</span>
+      <h1>Demandes d'analyse</h1>
+      <p>Gestion et suivi des demandes d'analyses médicales.</p>
+    </div>
+
+    <button class="btn-principal" type="button" (click)="ouvrirFormulaire()">
+      <span class="plus">+</span>
+      Nouvelle demande
+    </button>
+  </header>
+
+  <div class="message message-erreur" *ngIf="messageErreur" role="alert">
+    <span class="message-icone">!</span>
+    <span>{{ messageErreur }}</span>
+  </div>
+
+  <div class="message message-succes" *ngIf="messageSucces" role="status">
+    <span class="message-icone">✓</span>
+    <span>{{ messageSucces }}</span>
+  </div>
+
+  <!-- STATISTIQUES -->
+  <section class="statistiques">
+    <article class="statistique">
+      <div class="stat-icone bleu">D</div>
+      <div class="stat-contenu">
+        <span class="stat-label">Total des demandes</span>
+        <strong>{{ demandes.length }}</strong>
+      </div>
+    </article>
+
+    <article class="statistique">
+      <div class="stat-icone orange">A</div>
+      <div class="stat-contenu">
+        <span class="stat-label">En attente</span>
+        <strong>{{ nombreEnAttente }}</strong>
+      </div>
+    </article>
+
+    <article class="statistique">
+      <div class="stat-icone violet">C</div>
+      <div class="stat-contenu">
+        <span class="stat-label">En cours</span>
+        <strong>{{ nombreEnCours }}</strong>
+      </div>
+    </article>
+
+    <article class="statistique">
+      <div class="stat-icone vert">T</div>
+      <div class="stat-contenu">
+        <span class="stat-label">Terminées</span>
+        <strong>{{ nombreTerminees }}</strong>
+      </div>
+    </article>
+  </section>
+
+  <!-- LISTE DES DEMANDES -->
+  <section class="panneau">
+
+    <div class="panneau-entete">
+      <div>
+        <span class="section-surtitre">SUIVI MÉDICAL</span>
+        <h2>Liste des demandes</h2>
+        <p>Consultez les demandes enregistrées dans le laboratoire.</p>
+      </div>
+
+      <label class="recherche">
+        <span class="recherche-icone">⌕</span>
+        <input
+          type="search"
+          name="recherche"
+          [(ngModel)]="recherche"
+          placeholder="Référence, patient, médecin, laboratoire..."
+          aria-label="Rechercher une demande">
+
+        <button
+          *ngIf="recherche"
+          class="effacer-recherche"
+          type="button"
+          (click)="recherche = ''">
+          ×
+        </button>
+      </label>
+    </div>
+
+    <div class="chargement" *ngIf="chargement">
+      <span class="spinner"></span>
+      <span>Chargement des demandes...</span>
+    </div>
+
+    <div class="table-responsive"
+         *ngIf="!chargement && demandesFiltrees.length > 0">
+
+      <table>
+        <thead>
+          <tr>
+            <th>Référence</th>
+            <th>Date de création</th>
+            <th>Patient</th>
+            <th>Médecin</th>
+            <th>Laboratoire</th>
+            <th>Analyses</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let demande of demandesFiltrees; trackBy: trackById">
+
+            <td>
+              <div class="reference-bloc">
+                <strong class="reference">{{ demande.reference }}</strong>
+                <small class="identifiant">ID : {{ demande.id }}</small>
+              </div>
+            </td>
+
+            <td>
+              <span class="date-creation">
+                {{ demande.dateCreation | date:'dd/MM/yyyy HH:mm' }}
+              </span>
+            </td>
+
+            <!-- PATIENT -->
+            <td>
+              <div class="personne">
+                <span class="avatar avatar-patient">
+                  {{ (demande.patient.prenom || '?').charAt(0) }}{{ (demande.patient.nom || '?').charAt(0) }}
+                </span>
+                <div class="personne-infos">
+                  <strong>
+                    {{ demande.patient.prenom || '' }} {{ demande.patient.nom || '' }}
+                  </strong>
+                  <small>Patient</small>
+                </div>
+              </div>
+            </td>
+
+            <!-- MÉDECIN -->
+            <td>
+              <div class="personne">
+                <span class="avatar avatar-medecin">M</span>
+                <div class="personne-infos">
+                  <strong>
+                    Dr {{ demande.medecin.prenom || '' }} {{ demande.medecin.nom || '' }}
+                  </strong>
+                  <small>{{ demande.medecin.specialite || 'Médecin' }}</small>
+                </div>
+              </div>
+            </td>
+
+            <!-- LABORATOIRE -->
+            <td>
+              <div class="laboratoire-cellule">
+                <strong>{{ demande.laboratoire?.nom || 'Non attribué' }}</strong>
+              </div>
+            </td>
+
+            <!-- ANALYSES -->
+            <td>
+              <div class="tests-cellule">
+                <div class="tests-compteur">
+                  <span class="nombre-tests">
+                    {{ demande.tests.length }}
+                  </span>
+                  <span>
+                    {{ (demande.tests.length) > 1 ? 'tests' : 'test' }}
+                  </span>
+                </div>
+
+                <div class="liste-tests">
+                  <span *ngFor="let test of demande.tests">
+                    {{ test.code }}
+                  </span>
+                </div>
+              </div>
+            </td>
+
+            <!-- STATUT -->
+            <td>
+              <span class="badge-statut" [ngClass]="classeStatut(demande.statut)">
+                <span class="statut-point"></span>
+                {{ libelleStatut(demande.statut) }}
+              </span>
+            </td>
+
+            <!-- ACTIONS -->
+            <td>
+              <div class="actions">
+                <select
+                  class="select-statut"
+                  [value]="demande.statut"
+                  [attr.aria-label]="'Modifier le statut de ' + demande.reference"
+                  (change)="modifierStatut(demande, $event)">
+
+                  <option *ngFor="let statut of statuts" [value]="statut">
+                    {{ libelleStatut(statut) }}
+                  </option>
+                </select>
+
+                <button
+                  class="btn-supprimer"
+                  type="button"
+                  (click)="supprimerDemande(demande)">
+                  Supprimer
+                </button>
+              </div>
+            </td>
+
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="vide"
+         *ngIf="!chargement && demandesFiltrees.length === 0">
+
+      <div class="vide-icone">D</div>
+
+      <h3>
+        {{ recherche ? 'Aucun résultat' : 'Aucune demande enregistrée' }}
+      </h3>
+
+      <p>
+        {{ recherche
+          ? 'Essayez un autre terme de recherche.'
+          : 'Créez votre première demande d’analyse pour commencer.' }}
+      </p>
+
+      <button *ngIf="!recherche"
+              class="btn-principal"
+              type="button"
+              (click)="ouvrirFormulaire()">
+        <span class="plus">+</span>
+        Créer une demande
+      </button>
+    </div>
+  </section>
+
+  <!-- FORMULAIRE DE CRÉATION -->
+  <div class="fond-modal"
+       *ngIf="afficherFormulaire"
+       (click)="fermerFormulaire()">
+
+    <section class="modal"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="titre-formulaire"
+             (click)="$event.stopPropagation()">
+
+      <header class="modal-entete">
+        <div>
+          <span class="sur-titre">NOUVEAU DOSSIER</span>
+          <h2 id="titre-formulaire">Créer une demande</h2>
+          <p>
+            <ng-container *ngIf="estMedecin; else descriptionStandard">
+              Recherchez parmi les patients de votre cabinet médical et sélectionnez le laboratoire et les analyses.
+            </ng-container>
+            <ng-template #descriptionStandard>
+              Renseignez le patient, le médecin, le laboratoire et les analyses prescrites.
+            </ng-template>
+          </p>
+        </div>
+
+        <button class="btn-fermer"
+                type="button"
+                [disabled]="enregistrement"
+                (click)="fermerFormulaire()">
+          ×
+        </button>
+      </header>
+
+      <form #demandeForm="ngForm" (ngSubmit)="creerDemande()">
+
+        <div class="formulaire-corps">
+
+          <div class="information-automatique champ-large">
+            <strong>Identifiant et référence automatiques</strong>
+            <p>
+              L'identifiant, la référence, la date de création et le statut
+              initial seront générés lors de l'enregistrement.
+            </p>
+          </div>
+
+          <!-- PATIENT AVEC RECHERCHE (FILTRÉE SUR LE CABINET DU MÉDECIN) -->
+          <div class="groupe-champs champ-recherche-select">
+
+            <label for="recherchePatient">Patient <span>*</span></label>
+
+            <div class="recherche-select-conteneur">
+              <div class="recherche-select-input">
+                <span class="icone-recherche-select">⌕</span>
+
+                <input
+                  id="recherchePatient"
+                  type="search"
+                  name="recherchePatient"
+                  [(ngModel)]="patientRecherche"
+                  [ngModelOptions]="{standalone: true}"
+                  (ngModelChange)="filtrerPatients()"
+                  (focus)="afficherSuggestionsPatients = true"
+                  (keydown.escape)="afficherSuggestionsPatients = false"
+                  [placeholder]="estMedecin
+                    ? 'Rechercher un patient de votre cabinet (nom, prénom, CIN, ID)...'
+                    : 'Rechercher par nom, prénom, CIN ou identifiant...'"
+                  autocomplete="off">
+
+                <button
+                  *ngIf="patientRecherche"
+                  type="button"
+                  class="btn-effacer-select"
+                  (click)="effacerRecherchePatient()">
+                  ×
+                </button>
+              </div>
+
+              <div class="suggestions-select"
+                   *ngIf="afficherSuggestionsPatients">
+
+                <div class="suggestions-entete">
+                  <span>
+                    {{ estMedecin ? 'Patients de votre cabinet' : 'Patients disponibles' }}
+                  </span>
+                  <span>{{ patientsFiltrees.length }} résultat(s)</span>
+                </div>
+
+                <button
+                  type="button"
+                  class="suggestion-item"
+                  *ngFor="let patient of patientsFiltrees; trackBy: trackById"
+                  (mousedown)="$event.preventDefault()"
+                  (click)="selectionnerPatient(patient)">
+
+                  <span class="suggestion-avatar">
+                    {{ (patient.prenom || '?').charAt(0) }}{{ (patient.nom || '?').charAt(0) }}
+                  </span>
+
+                  <span class="suggestion-infos">
+                    <strong>{{ patient.prenom }} {{ patient.nom }}</strong>
+                    <small>
+                      {{ patient.id }}
+                      <ng-container *ngIf="obtenirCin(patient)">
+                        · CIN : {{ obtenirCin(patient) }}
+                      </ng-container>
+                    </small>
+                  </span>
+
+                  <span class="suggestion-check"
+                        *ngIf="nouvelleDemande.patientId === patient.id">
+                    ✓
+                  </span>
+                </button>
+
+                <div class="suggestions-vides"
+                     *ngIf="patientsFiltrees.length === 0">
+                  {{ estMedecin
+                    ? 'Aucun patient de votre cabinet ne correspond à votre recherche.'
+                    : 'Aucun patient correspondant à votre recherche.' }}
+                </div>
+
+                <div class="suggestions-limite"
+                     *ngIf="patientsFiltrees.length === 30">
+                  Affichage des 30 premiers résultats. Affinez votre recherche.
+                </div>
+              </div>
+            </div>
+
+            <div class="selection-confirmee" *ngIf="patientSelectionne">
+              <span class="selection-check">✓</span>
+              <span>
+                Patient sélectionné :
+                <strong>{{ patientSelectionne.prenom }} {{ patientSelectionne.nom }}</strong>
+              </span>
+              <button type="button" (click)="effacerRecherchePatient()">Modifier</button>
+            </div>
+
+            <input type="hidden"
+                   name="patientId"
+                   [(ngModel)]="nouvelleDemande.patientId"
+                   required>
+
+            <small *ngIf="patientsDuCabinetMedecin.length === 0">
+              {{ estMedecin
+                ? 'Aucun patient rattaché à votre cabinet médical.'
+                : 'Aucun patient chargé. Vérifiez l’API des patients.' }}
+            </small>
+          </div>
+
+          <!-- MÉDECIN -->
+          <div class="groupe-champs">
+            <label for="medecin">Médecin prescripteur <span>*</span></label>
+
+            <div *ngIf="estMedecin; else selectionMedecin">
+              <input
+                id="medecin"
+                type="text"
+                name="medecinNom"
+                [value]="nomMedecinConnecte"
+                readonly
+                class="champ-lecture-seule">
+
+              <small>Votre compte médecin est automatiquement associé à cette demande.</small>
+            </div>
+
+            <ng-template #selectionMedecin>
+              <select
+                id="medecin"
+                name="medecinId"
+                [(ngModel)]="nouvelleDemande.medecinId"
+                required>
+
+                <option value="">Sélectionner un médecin</option>
+
+                <option *ngFor="let medecin of medecins; trackBy: trackById"
+                        [value]="medecin.id">
+                  Dr {{ medecin.prenom }} {{ medecin.nom }}
+                  <ng-container *ngIf="medecin.specialite">
+                    — {{ medecin.specialite }}
+                  </ng-container>
+                </option>
+              </select>
+
+              <small *ngIf="medecins.length === 0">
+                Aucun médecin chargé. Vérifiez l'API des médecins.
+              </small>
+            </ng-template>
+          </div>
+
+          <!-- LABORATOIRE AVEC RECHERCHE -->
+          <div class="groupe-champs champ-large champ-recherche-select">
+
+            <label for="rechercheLaboratoire">
+              Laboratoire destinataire <span>*</span>
+            </label>
+
+            <div class="recherche-select-conteneur">
+
+              <div class="recherche-select-input">
+                <span class="icone-recherche-select">⌕</span>
+
+                <input
+                  id="rechercheLaboratoire"
+                  type="search"
+                  name="rechercheLaboratoire"
+                  [(ngModel)]="laboratoireRecherche"
+                  [ngModelOptions]="{standalone: true}"
+                  (ngModelChange)="filtrerLaboratoires()"
+                  (focus)="afficherSuggestionsLaboratoires = true"
+                  (keydown.escape)="afficherSuggestionsLaboratoires = false"
+                  [disabled]="chargementLaboratoires || laboratoires.length === 0"
+                  [placeholder]="chargementLaboratoires
+                    ? 'Chargement des laboratoires...'
+                    : 'Rechercher par nom, ville ou identifiant...'"
+                  autocomplete="off">
+
+                <button
+                  *ngIf="laboratoireRecherche"
+                  type="button"
+                  class="btn-effacer-select"
+                  (click)="effacerRechercheLaboratoire()">
+                  ×
+                </button>
+              </div>
+
+              <div class="suggestions-select"
+                   *ngIf="afficherSuggestionsLaboratoires && !chargementLaboratoires">
+
+                <div class="suggestions-entete">
+                  <span>Laboratoires disponibles</span>
+                  <span>{{ laboratoiresFiltres.length }} résultat(s)</span>
+                </div>
+
+                <button
+                  type="button"
+                  class="suggestion-item"
+                  *ngFor="let laboratoire of laboratoiresFiltres; trackBy: trackById"
+                  (mousedown)="$event.preventDefault()"
+                  (click)="selectionnerLaboratoire(laboratoire)">
+
+                  <span class="suggestion-avatar avatar-laboratoire">L</span>
+
+                  <span class="suggestion-infos">
+                    <strong>{{ laboratoire.nom }}</strong>
+                    <small>
+                      {{ laboratoire.id }}
+                      <ng-container *ngIf="laboratoire.ville">
+                        · {{ laboratoire.ville }}
+                      </ng-container>
+                    </small>
+                  </span>
+
+                  <span class="suggestion-check"
+                        *ngIf="nouvelleDemande.laboratoireId === laboratoire.id">
+                    ✓
+                  </span>
+                </button>
+
+                <div class="suggestions-vides"
+                     *ngIf="laboratoiresFiltres.length === 0">
+                  Aucun laboratoire correspondant à votre recherche.
+                </div>
+              </div>
+            </div>
+
+            <div class="selection-confirmee" *ngIf="laboratoireSelectionne">
+              <span class="selection-check">✓</span>
+              <span>
+                Laboratoire sélectionné :
+                <strong>{{ laboratoireSelectionne.nom }}</strong>
+              </span>
+              <button type="button" (click)="effacerRechercheLaboratoire()">Modifier</button>
+            </div>
+
+            <input type="hidden"
+                   name="laboratoireId"
+                   [(ngModel)]="nouvelleDemande.laboratoireId"
+                   required>
+
+            <small *ngIf="erreurLaboratoires" class="erreur-champ">
+              {{ erreurLaboratoires }}
+            </small>
+
+            <small *ngIf="!erreurLaboratoires && laboratoires.length > 0">
+              Les types de tests disponibles seront chargés selon le laboratoire choisi.
+            </small>
+          </div>
+
+          <!-- ANALYSES -->
+          <div class="groupe-champs champ-large">
+
+            <label>Analyses prescrites <span>*</span></label>
+
+            <div class="empty-tests" *ngIf="!nouvelleDemande.laboratoireId">
+              Sélectionnez d'abord un laboratoire pour afficher les types de tests disponibles.
+            </div>
+
+            <div class="chargement-tests"
+                 *ngIf="nouvelleDemande.laboratoireId && chargementTests">
+              <span class="spinner"></span>
+              <span>Chargement des tests du laboratoire...</span>
+            </div>
+
+            <div class="test-options"
+                 *ngIf="nouvelleDemande.laboratoireId &&
+                        !chargementTests &&
+                        typesTests.length > 0">
+
+              <label class="test-option"
+                     *ngFor="let test of typesTests; trackBy: trackById">
+
+                <input
+                  type="checkbox"
+                  [checked]="testSelectionne(test.id)"
+                  (change)="changerSelectionTest(test.id, $event)">
+
+                <span class="test-details">
+                  <strong>{{ test.intitule }}</strong>
+                  <small>
+                    {{ test.code }}
+                    <ng-container *ngIf="test.delaiExecutionHeures != null">
+                      · Délai estimé : {{ test.delaiExecutionHeures }} h
+                    </ng-container>
+                  </small>
+                </span>
+              </label>
+            </div>
+
+            <div class="empty-tests"
+                 *ngIf="nouvelleDemande.laboratoireId &&
+                        !chargementTests &&
+                        typesTests.length === 0">
+              {{ erreurTests || 'Aucun type de test disponible pour ce laboratoire.' }}
+            </div>
+
+            <small *ngIf="typesTests.length > 0">
+              {{ nouvelleDemande.testIds.length }} test(s) sélectionné(s)
+            </small>
+          </div>
+
+          <!-- REMARQUES -->
+          <div class="groupe-champs champ-large">
+            <label for="remarques">Remarques</label>
+            <textarea
+              id="remarques"
+              name="remarques"
+              [(ngModel)]="nouvelleDemande.remarques"
+              rows="4"
+              maxlength="2000"
+              placeholder="Instructions ou informations complémentaires...">
+            </textarea>
+          </div>
+
+        </div>
+
+        <footer class="modal-actions">
+          <button class="btn-secondaire"
+                  type="button"
+                  [disabled]="enregistrement"
+                  (click)="fermerFormulaire()">
+            Annuler
+          </button>
+
+          <button
+            class="btn-principal"
+            type="submit"
+            [disabled]="
+              enregistrement ||
+              chargementTests ||
+              !demandeForm.valid ||
+              !nouvelleDemande.patientId ||
+              !nouvelleDemande.laboratoireId ||
+              (!estMedecin && !nouvelleDemande.medecinId) ||
+              typesTests.length === 0 ||
+              nouvelleDemande.testIds.length === 0
+            ">
+            {{ enregistrement ? 'Enregistrement...' : 'Créer la demande' }}
+          </button>
+        </footer>
+
+      </form>
+    </section>
+  </div>
+
+</section>

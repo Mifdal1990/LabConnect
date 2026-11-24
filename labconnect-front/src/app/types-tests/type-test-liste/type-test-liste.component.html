@@ -1,0 +1,396 @@
+
+<section class="page-types-tests">
+
+  <!-- EN-TÊTE -->
+  <header class="page-entete">
+    <div>
+      <span class="sur-titre">LABCONNECT / ADMINISTRATION</span>
+      <h1>Types de tests</h1>
+      <p>Gestion du catalogue des analyses médicales proposées par les laboratoires.</p>
+    </div>
+
+    <button
+      class="btn-principal"
+      type="button"
+      (click)="ouvrirAjout()">
+      <span class="plus">+</span>
+      Nouveau type de test
+    </button>
+  </header>
+
+  <!-- MESSAGES -->
+  <div class="message succes" *ngIf="message">
+    <span>✓</span>
+    {{ message }}
+    <button type="button" (click)="message = ''">×</button>
+  </div>
+
+  <div class="message danger" *ngIf="erreur">
+    <span>!</span>
+    {{ erreur }}
+    <button type="button" (click)="erreur = ''">×</button>
+  </div>
+
+  <!-- STATISTIQUES -->
+  <div class="statistiques">
+
+    <article class="stat-card">
+      <div class="stat-icon bleu">T</div>
+      <div>
+        <span class="stat-label">Types de tests</span>
+        <strong>{{ nombreTypesTests }}</strong>
+        <small>Tests enregistrés</small>
+      </div>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon vert">H</div>
+      <div>
+        <span class="stat-label">Délai moyen</span>
+        <strong>{{ delaiMoyen }} h</strong>
+        <small>Temps d'exécution moyen</small>
+      </div>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon violet">F</div>
+      <div>
+        <span class="stat-label">Résultats affichés</span>
+        <strong>{{ nombreTypesFiltres }}</strong>
+        <small>Types correspondant à la recherche</small>
+      </div>
+    </article>
+
+  </div>
+
+  <!-- CONTENU -->
+  <div class="contenu-principal">
+
+    <div class="barre-outils">
+
+      <div class="recherche">
+        <span class="recherche-icon">⌕</span>
+
+        <input
+          type="text"
+          [(ngModel)]="recherche"
+          (ngModelChange)="appliquerRecherche()"
+          placeholder="Rechercher par code, identifiant ou intitulé..."
+        />
+
+        <button
+          *ngIf="recherche"
+          type="button"
+          class="effacer-recherche"
+          (click)="recherche = ''; appliquerRecherche()">
+          ×
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="btn-secondaire"
+        (click)="chargerTypesTests()"
+        [disabled]="chargement">
+        ↻ Actualiser
+      </button>
+
+    </div>
+
+    <!-- CHARGEMENT -->
+    <div class="etat-vide" *ngIf="chargement">
+      <div class="spinner"></div>
+      <p>Chargement des types de tests...</p>
+    </div>
+
+    <!-- TABLEAU -->
+    <div class="table-container" *ngIf="!chargement">
+
+      <table *ngIf="typesTestsFiltres.length > 0">
+
+        <thead>
+          <tr>
+            <th>IDENTIFIANT</th>
+            <th>CODE</th>
+            <th>INTITULÉ DU TEST</th>
+            <th>DÉLAI D'EXÉCUTION</th>
+            <th>DESCRIPTION</th>
+            <th class="actions-header">ACTIONS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let test of typesTestsFiltres">
+
+            <td>
+              <span class="identifiant">
+                {{ test.id }}
+              </span>
+            </td>
+
+            <td>
+              <span class="code-badge">
+                {{ test.code }}
+              </span>
+            </td>
+
+            <td>
+              <div class="intitule-cell">
+                <strong>{{ test.intitule }}</strong>
+                <small>Analyse médicale</small>
+              </div>
+            </td>
+
+            <td>
+              <span
+                class="delai-badge"
+                *ngIf="test.delaiExecutionHeures !== null &&
+                       test.delaiExecutionHeures !== undefined">
+                {{ test.delaiExecutionHeures }} heure(s)
+              </span>
+
+              <span
+                class="non-renseigne"
+                *ngIf="test.delaiExecutionHeures === null ||
+                       test.delaiExecutionHeures === undefined">
+                Non renseigné
+              </span>
+            </td>
+
+            <td>
+              <span class="description-cell">
+                {{ test.description || 'Aucune description' }}
+              </span>
+            </td>
+
+            <td>
+              <div class="actions">
+
+                <button
+                  type="button"
+                  class="btn-action modifier"
+                  title="Modifier"
+                  (click)="ouvrirModification(test)">
+                  Modifier
+                </button>
+
+                <button
+                  type="button"
+                  class="btn-action supprimer"
+                  title="Supprimer"
+                  (click)="supprimer(test)">
+                  Supprimer
+                </button>
+
+              </div>
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+      <!-- AUCUN RÉSULTAT -->
+      <div class="etat-vide" *ngIf="typesTestsFiltres.length === 0">
+
+        <div class="empty-icon">T</div>
+
+        <h3>
+          {{ recherche ? 'Aucun résultat trouvé' : 'Aucun type de test' }}
+        </h3>
+
+        <p>
+          {{
+            recherche
+              ? 'Essayez avec un autre mot-clé.'
+              : 'Commencez par ajouter un nouveau type de test.'
+          }}
+        </p>
+
+        <button
+          *ngIf="!recherche"
+          class="btn-principal"
+          type="button"
+          (click)="ouvrirAjout()">
+          Ajouter un type de test
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- PIED TABLEAU -->
+    <footer class="table-footer" *ngIf="!chargement">
+      <span>
+        {{ nombreTypesFiltres }} résultat(s) sur
+        {{ nombreTypesTests }} type(s) de test
+      </span>
+    </footer>
+
+  </div>
+
+  <!-- MODALE AJOUT / MODIFICATION -->
+  <div
+    class="modal-overlay"
+    *ngIf="afficherModal"
+    (click)="fermerModal()">
+
+    <div
+      class="modal-content"
+      (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+
+        <div>
+          <span class="sur-titre">LABCONNECT / CATALOGUE</span>
+
+          <h2>
+            {{ modeModification ? 'Modifier le type de test' : 'Nouveau type de test' }}
+          </h2>
+
+          <p>
+            Renseignez les informations du type d'analyse médicale.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="btn-fermer"
+          (click)="fermerModal()"
+          [disabled]="enregistrement">
+          ×
+        </button>
+
+      </div>
+
+      <form
+        class="formulaire"
+        #formulaire="ngForm"
+        (ngSubmit)="enregistrer()">
+
+        <div class="form-grid">
+
+          <!-- IDENTIFIANT -->
+          <div class="champ">
+            <label for="id">Identifiant <span>*</span></label>
+
+            <input
+              id="id"
+              type="text"
+              name="id"
+              [(ngModel)]="typeTestSelectionne.id"
+              placeholder="Ex : TT-001"
+              required
+              [readonly]="modeModification"
+              maxlength="50">
+          </div>
+
+          <!-- CODE -->
+          <div class="champ">
+            <label for="code">Code du test <span>*</span></label>
+
+            <input
+              id="code"
+              type="text"
+              name="code"
+              [(ngModel)]="typeTestSelectionne.code"
+              placeholder="Ex : NFS"
+              required>
+          </div>
+
+          <!-- INTITULE -->
+          <div class="champ champ-complet">
+            <label for="intitule">Intitulé <span>*</span></label>
+
+            <input
+              id="intitule"
+              type="text"
+              name="intitule"
+              [(ngModel)]="typeTestSelectionne.intitule"
+              placeholder="Ex : Numération Formule Sanguine"
+              required>
+          </div>
+
+          <!-- DELAI -->
+          <div class="champ champ-complet">
+            <label for="delaiExecutionHeures">
+              Délai d'exécution (heures)
+            </label>
+
+            <input
+              id="delaiExecutionHeures"
+              type="number"
+              name="delaiExecutionHeures"
+              [(ngModel)]="typeTestSelectionne.delaiExecutionHeures"
+              placeholder="Ex : 24"
+              min="0">
+          </div>
+
+          <!-- DESCRIPTION -->
+          <div class="champ champ-complet">
+            <label for="description">Description</label>
+
+            <textarea
+              id="description"
+              name="description"
+              [(ngModel)]="typeTestSelectionne.description"
+              placeholder="Description du test médical..."
+              rows="3">
+            </textarea>
+          </div>
+
+          <!-- INSTRUCTIONS -->
+          <div class="champ champ-complet">
+            <label for="instructionsPrelevement">
+              Instructions de prélèvement
+            </label>
+
+            <textarea
+              id="instructionsPrelevement"
+              name="instructionsPrelevement"
+              [(ngModel)]="typeTestSelectionne.instructionsPrelevement"
+              placeholder="Ex : Être à jeun pendant 8 à 12 heures..."
+              rows="4"
+              maxlength="2000">
+            </textarea>
+
+            <small class="aide">
+              Maximum 2000 caractères.
+            </small>
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+
+          <button
+            type="button"
+            class="btn-annuler"
+            (click)="fermerModal()"
+            [disabled]="enregistrement">
+            Annuler
+          </button>
+
+          <button
+            type="submit"
+            class="btn-principal"
+            [disabled]="enregistrement || formulaire.invalid">
+
+            {{ enregistrement
+                ? 'Enregistrement...'
+                : (modeModification ? 'Enregistrer les modifications' : 'Créer le type de test')
+            }}
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+</section>

@@ -1,0 +1,533 @@
+
+<div class="page-mission">
+
+  <header class="entete-page">
+    <div class="entete-texte">
+      <span class="surtitre">PLANIFICATION</span>
+      <h2>Créer une mission de livraison</h2>
+      <p>
+        Renseignez les informations de la mission et sélectionnez
+        les échantillons à transporter.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="btn-retour"
+      (click)="annuler()"
+      [disabled]="chargement">
+      Retour aux missions
+    </button>
+  </header>
+
+  <div class="message chargement" *ngIf="chargementDonnees">
+    Chargement des informations de l'agent...
+  </div>
+
+  <div class="message erreur" *ngIf="erreur" role="alert">
+    {{ erreur }}
+  </div>
+
+  <div class="message succes" *ngIf="succes" role="status">
+    {{ succes }}
+  </div>
+
+  <div class="message reference" *ngIf="referenceGeneree">
+    Référence générée :
+    <strong>{{ referenceGeneree }}</strong>
+  </div>
+
+  <form
+    class="formulaire"
+    #formMission="ngForm"
+    (ngSubmit)="enregistrer()">
+
+    <!-- SECTION 01 : INFORMATIONS GÉNÉRALES -->
+
+    <section class="section-formulaire">
+
+      <div class="titre-section">
+        <span class="numero-section">01</span>
+        <div>
+          <h3>Informations générales</h3>
+          <p>Agent responsable, véhicule et date de livraison.</p>
+        </div>
+      </div>
+
+      <div class="grille-formulaire">
+
+        <div class="champ">
+          <label for="reference">Référence de la mission</label>
+          <input
+            id="reference"
+            name="reference"
+            [value]="referenceGeneree || 'Générée automatiquement à la création'"
+            readonly>
+          <small>Attribuée automatiquement par le serveur.</small>
+        </div>
+
+        <div class="champ">
+          <label for="agentId">Agent de livraison connecté</label>
+          <input
+            id="agentId"
+            name="agentId"
+            [value]="nomAgentConnecte + ' — ' + agentId"
+            readonly>
+          <small>
+            L'agent est automatiquement identifié à partir de votre session.
+          </small>
+        </div>
+
+        <div class="champ">
+          <label for="vehicule">Véhicule affecté</label>
+
+          <div class="champ-vehicule">
+            <span class="vehicule-indicateur"></span>
+            <input
+              id="vehicule"
+              name="vehicule"
+              type="text"
+              [value]="idVehiculeSelectionne"
+              readonly
+              placeholder="Aucun véhicule affecté">
+          </div>
+
+          <small *ngIf="agentSelectionne && idVehiculeSelectionne">
+            Véhicule associé à votre compte agent.
+          </small>
+
+          <small
+            class="texte-erreur"
+            *ngIf="agentSelectionne && !idVehiculeSelectionne">
+            Aucun véhicule n'est affecté à cet agent.
+          </small>
+        </div>
+
+        <div class="champ">
+          <label for="datePlanifiee">Date et heure planifiées *</label>
+          <input
+            id="datePlanifiee"
+            name="datePlanifiee"
+            type="datetime-local"
+            [(ngModel)]="datePlanifiee"
+            [disabled]="chargement"
+            required>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SECTION 02 : ITINÉRAIRE AUTOMATIQUE -->
+
+    <section class="section-formulaire">
+
+      <div class="titre-section">
+        <span class="numero-section">02</span>
+        <div>
+          <h3>Itinéraire</h3>
+          <p>
+            Le cabinet médical et le laboratoire sont déterminés
+            automatiquement à partir des échantillons sélectionnés.
+          </p>
+        </div>
+      </div>
+
+      <div class="grille-formulaire">
+
+        <div class="champ">
+          <label for="pointDepart">
+            Cabinet médical — point de départ *
+          </label>
+
+          <input
+            id="pointDepart"
+            name="pointDepart"
+            type="text"
+            [value]="pointDepartSelectionne"
+            readonly
+            placeholder="Sélectionnez un échantillon">
+
+          <small *ngIf="cabinetSelectionne">
+            Cabinet : {{ cabinetSelectionne.nom }}
+          </small>
+
+          <small *ngIf="!cabinetSelectionne">
+            Le point de départ sera rempli automatiquement.
+          </small>
+        </div>
+
+        <div class="champ">
+          <label for="destination">
+            Destination — laboratoire *
+          </label>
+
+          <input
+            id="destination"
+            name="destination"
+            type="text"
+            [value]="destinationSelectionnee"
+            readonly
+            placeholder="Sélectionnez un échantillon">
+
+          <small *ngIf="laboratoireSelectionne">
+            Laboratoire : {{ laboratoireSelectionne.nom }}
+          </small>
+
+          <small *ngIf="!laboratoireSelectionne">
+            La destination sera remplie automatiquement.
+          </small>
+        </div>
+
+      </div>
+
+      <!-- CHOIX DU MOYEN DE TRANSPORT -->
+
+      <div class="choix-transport" *ngIf="carteVisible">
+
+        <div class="choix-transport-entete">
+          <h4>Moyen de transport</h4>
+          <p>
+            Sélectionnez le véhicule pour afficher l'estimation du trajet.
+          </p>
+        </div>
+
+        <div class="choix-transport-boutons">
+
+          <button
+            type="button"
+            class="btn-mode-transport"
+            [class.actif]="modeTransport === 'voiture'"
+            [attr.aria-pressed]="modeTransport === 'voiture'"
+            (click)="selectionnerModeTransport('voiture')"
+            [disabled]="calculItineraireEnCours">
+
+            <span class="symbole-transport">🚗</span>
+            <span class="texte-transport">
+              <strong>Voiture</strong>
+              <small>Trajet en voiture</small>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            class="btn-mode-transport"
+            [class.actif]="modeTransport === 'moto'"
+            [attr.aria-pressed]="modeTransport === 'moto'"
+            (click)="selectionnerModeTransport('moto')"
+            [disabled]="calculItineraireEnCours">
+
+            <span class="symbole-transport">🏍️</span>
+            <span class="texte-transport">
+              <strong>Moto</strong>
+              <small>Estimation en moto</small>
+            </span>
+          </button>
+
+        </div>
+
+      </div>
+
+      <!-- CARTE DU TRAJET -->
+
+      <div
+        class="section-carte"
+        *ngIf="carteVisible || erreurCarte">
+
+        <div class="entete-carte">
+
+          <div>
+            <h4>Carte de l'itinéraire de livraison</h4>
+            <p>
+              Localisation du cabinet médical et du laboratoire.
+            </p>
+          </div>
+
+          <span
+            class="badge-carte"
+            *ngIf="calculItineraireEnCours">
+            Calcul du trajet...
+          </span>
+
+          <span
+            class="badge-carte badge-carte-ok"
+            *ngIf="!calculItineraireEnCours && distanceItineraire">
+            Trajet calculé
+          </span>
+
+        </div>
+
+        <!-- LÉGENDE DES MARQUEURS -->
+
+        <div class="legende-carte" *ngIf="carteVisible">
+
+          <div class="legende-item">
+            <span class="pastille-legende pastille-cabinet"></span>
+            <span>Départ : cabinet médical</span>
+          </div>
+
+          <div class="legende-item">
+            <span class="pastille-legende pastille-laboratoire"></span>
+            <span>Arrivée : laboratoire</span>
+          </div>
+
+          <div class="legende-item">
+            <span class="trait-legende"></span>
+            <span>Itinéraire routier</span>
+          </div>
+
+        </div>
+
+        <!-- DISTANCE ET DURÉE -->
+
+        <div
+          class="resume-itineraire"
+          *ngIf="distanceItineraire || dureeItineraire">
+
+          <div class="indicateur-itineraire">
+            <span class="indicateur-label">Distance routière</span>
+            <strong>{{ distanceItineraire || '—' }}</strong>
+          </div>
+
+          <div class="indicateur-separateur"></div>
+
+          <div class="indicateur-itineraire">
+            <span class="indicateur-label">
+              Durée estimée — {{ modeTransport === 'moto' ? 'Moto' : 'Voiture' }}
+            </span>
+            <strong>{{ dureeItineraire || '—' }}</strong>
+          </div>
+
+        </div>
+
+        <!-- CARTE LEAFLET -->
+
+        <div
+          #carteItineraire
+          class="carte-itineraire"
+          *ngIf="carteVisible">
+        </div>
+
+        <div class="message-erreur-carte" *ngIf="erreurCarte">
+          {{ erreurCarte }}
+        </div>
+
+        <p class="note-carte" *ngIf="carteVisible">
+          Le trajet est calculé à partir des coordonnées GPS enregistrées
+          dans les fiches du cabinet et du laboratoire.
+          La durée affichée est une estimation.
+        </p>
+
+      </div>
+
+    </section>
+
+    <!-- SECTION 03 : ÉCHANTILLONS -->
+
+    <section class="section-formulaire">
+
+      <div class="titre-section">
+        <span class="numero-section">03</span>
+        <div>
+          <h3>Échantillons à transporter</h3>
+          <p>
+            Seuls les échantillons au statut PRELEVE et non encore
+            affectés à une mission sont affichés.
+          </p>
+        </div>
+      </div>
+
+      <div class="message chargement" *ngIf="chargementEchantillons">
+        Chargement des échantillons disponibles...
+      </div>
+
+      <div
+        class="etat-vide"
+        *ngIf="
+          !chargementEchantillons &&
+          echantillonsDisponibles.length === 0
+        ">
+
+        <strong>Aucun échantillon à transporter</strong>
+        <p>
+          Aucun échantillon PRELEVE non affecté à une mission
+          n'est actuellement disponible.
+        </p>
+      </div>
+
+      <div
+        class="table-wrapper"
+        *ngIf="
+          !chargementEchantillons &&
+          echantillonsDisponibles.length > 0
+        ">
+
+        <table>
+          <thead>
+            <tr>
+              <th>Sélection</th>
+              <th>Identifiant</th>
+              <th>Code QR</th>
+              <th>Statut</th>
+              <th>Cabinet médical</th>
+              <th>Laboratoire</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr
+              *ngFor="let echantillon of echantillonsDisponibles"
+              [class.ligne-selectionnee]="estSelectionne(echantillon.id)">
+
+              <td>
+                <input
+                  class="case-selection"
+                  type="checkbox"
+                  [name]="'echantillon_' + echantillon.id"
+                  [checked]="estSelectionne(echantillon.id)"
+                  (change)="changerSelectionEchantillon(
+                    echantillon.id,
+                    $any($event.target).checked
+                  )"
+                  [disabled]="
+                    chargement ||
+                    (
+                      !estSelectionne(echantillon.id) &&
+                      !estEchantillonCompatible(echantillon)
+                    )
+                  ">
+              </td>
+
+              <td class="identifiant">
+                {{ echantillon.id }}
+              </td>
+
+              <td>
+                {{ echantillon.codeBarreQR || '—' }}
+              </td>
+
+              <td>
+                <span class="badge-statut">
+                  {{ echantillon.statut }}
+                </span>
+              </td>
+
+              <td>
+                {{
+                  echantillon.demande?.medecin?.cabinetMedical?.nom
+                  || 'Non renseigné'
+                }}
+              </td>
+
+              <td>
+                {{
+                  echantillon.demande?.laboratoire?.nom
+                  || 'Non renseigné'
+                }}
+              </td>
+
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="pied-tableau">
+
+          <span>
+            <strong>{{ echantillonsSelectionnes.length }}</strong>
+            échantillon(s) sélectionné(s)
+          </span>
+
+          <button
+            type="button"
+            class="btn-actualiser"
+            (click)="chargerEchantillonsDisponibles()"
+            [disabled]="chargement || chargementEchantillons">
+            Actualiser les échantillons
+          </button>
+
+        </div>
+
+        <small class="aide-selection">
+          Les échantillons sélectionnés dans une même mission doivent
+          appartenir au même cabinet médical et au même laboratoire.
+        </small>
+
+      </div>
+    </section>
+
+    <!-- SECTION 04 : OBSERVATIONS -->
+
+    <section class="section-formulaire">
+
+      <div class="titre-section">
+        <span class="numero-section">04</span>
+        <div>
+          <h3>Observations</h3>
+          <p>Ajoutez des informations complémentaires si nécessaire.</p>
+        </div>
+      </div>
+
+      <div class="champ">
+        <label for="observations">
+          Informations complémentaires
+        </label>
+
+        <textarea
+          id="observations"
+          name="observations"
+          [(ngModel)]="observations"
+          rows="4"
+          maxlength="2000"
+          [disabled]="chargement"
+          placeholder="Observations facultatives...">
+        </textarea>
+      </div>
+    </section>
+
+    <!-- BOUTONS -->
+
+    <footer class="actions-formulaire">
+
+      <p class="note">
+        * Champs obligatoires. La mission sera créée au statut PLANIFIEE.
+      </p>
+
+      <div class="groupe-boutons">
+
+        <button
+          type="button"
+          class="btn-annuler"
+          (click)="annuler()"
+          [disabled]="chargement">
+          Annuler
+        </button>
+
+        <button
+          type="submit"
+          class="btn-enregistrer"
+          [disabled]="
+            chargement ||
+            chargementDonnees ||
+            chargementEchantillons ||
+            !formMission.valid ||
+            !agentId ||
+            !idVehiculeSelectionne ||
+            !pointDepartSelectionne ||
+            !destinationSelectionnee ||
+            echantillonsSelectionnes.length === 0
+          ">
+
+          <span *ngIf="!chargement">
+            Créer la mission
+          </span>
+
+          <span *ngIf="chargement">
+            Création en cours...
+          </span>
+
+        </button>
+
+      </div>
+    </footer>
+
+  </form>
+</div>

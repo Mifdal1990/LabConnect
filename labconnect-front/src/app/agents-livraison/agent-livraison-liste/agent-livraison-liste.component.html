@@ -1,0 +1,351 @@
+<div class="page">
+
+  <nav class="breadcrumb" aria-label="Fil d'Ariane">
+    <span>Administration</span>
+    <span class="sep">/</span>
+    <span class="current">Agents de livraison</span>
+  </nav>
+
+  <div class="header">
+    <div>
+      <h1>Agents de livraison</h1>
+      <p>Gestion des agents, véhicules et zones affectées.</p>
+    </div>
+
+    <button type="button" class="btn btn-primary" (click)="nouveauAgent()">
+      + Nouvel agent
+    </button>
+  </div>
+
+  <!-- Cartes statistiques -->
+  <div class="stats-grid" *ngIf="!chargement">
+    <div class="stat-card">
+      <div class="stat-icon stat-icon-blue">L</div>
+      <div class="stat-info">
+        <span class="stat-label">Total agents</span>
+        <strong class="stat-value">{{ totalAgents }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon stat-icon-green">A</div>
+      <div class="stat-info">
+        <span class="stat-label">Agents actifs</span>
+        <strong class="stat-value">{{ agentsActifsCount }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon stat-icon-amber">I</div>
+      <div class="stat-info">
+        <span class="stat-label">Agents inactifs</span>
+        <strong class="stat-value">{{ agentsInactifsCount }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="message" class="message success">
+    {{ message }}
+  </div>
+
+  <div *ngIf="erreur && !afficherFormulaire" class="message error">
+    {{ erreur }}
+  </div>
+
+  <div *ngIf="chargement && !afficherFormulaire" class="loading">
+    Chargement des agents...
+  </div>
+
+  <!-- Liste des agents -->
+  <div *ngIf="!chargement" class="card">
+    <div class="card-header list-header">
+      <div>
+        <h2>Liste des agents de livraison</h2>
+        <p class="card-subtitle">Consultez et gérez les agents de livraison.</p>
+      </div>
+
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          type="text"
+          class="search-input"
+          [(ngModel)]="recherche"
+          placeholder="Rechercher un agent...">
+      </div>
+    </div>
+
+    <div *ngIf="agentsFiltres.length > 0" class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>AGENT</th>
+            <th>VÉHICULE</th>
+            <th>CONTACT</th>
+            <th>ZONE AFFECTÉE</th>
+            <th>STATUT</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let agent of agentsFiltres">
+            <td>
+              <div class="person-cell">
+                <span class="avatar">{{ initiales(agent) }}</span>
+                <div class="person-meta">
+                  <strong class="person-name">{{ agent.prenom }} {{ agent.nom }}</strong>
+                  <span class="person-sub">{{ agent.id }}</span>
+                </div>
+              </div>
+            </td>
+
+            <td>
+              <span *ngIf="agent.idVehicule; else sansVehicule" class="code-pill">
+                {{ agent.idVehicule }}
+              </span>
+              <ng-template #sansVehicule>
+                <span class="muted-italic">Non affecté</span>
+              </ng-template>
+            </td>
+
+            <td>
+              <div class="contact-cell">
+                <span class="contact-email">{{ agent.email || '-' }}</span>
+                <span class="contact-phone">{{ agent.telephone || '-' }}</span>
+              </div>
+            </td>
+
+            <td>
+              <span *ngIf="agent.zoneAffectee; else sansZone" class="zone-badge">
+                {{ agent.zoneAffectee }}
+              </span>
+              <ng-template #sansZone>
+                <span class="muted-italic">Non affectée</span>
+              </ng-template>
+            </td>
+
+            <td>
+              <span class="status"
+                    [class.active]="agent.actif"
+                    [class.inactive]="!agent.actif">
+                <span class="status-dot"></span>
+                {{ agent.actif ? 'Actif' : 'Inactif' }}
+              </span>
+            </td>
+
+            <td>
+              <div class="actions">
+                <button type="button" class="btn-soft btn-soft-neutral"
+                        (click)="afficherDetail(agent)">
+                  Détails
+                </button>
+                <button type="button" class="btn-soft btn-soft-blue"
+                        (click)="modifierAgent(agent)">
+                  Modifier
+                </button>
+                <button type="button" class="btn-soft btn-soft-amber"
+                        (click)="changerStatut(agent)">
+                  {{ agent.actif ? 'Désactiver' : 'Activer' }}
+                </button>
+                <button type="button" class="btn-soft btn-soft-red"
+                        (click)="supprimerAgent(agent)">
+                  Supprimer
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="table-footer">
+        {{ agentsFiltres.length }} agent(s) affiché(s)
+      </div>
+    </div>
+
+    <div *ngIf="agentsFiltres.length === 0" class="empty">
+      {{ recherche.trim() ? 'Aucun agent ne correspond à votre recherche.' : 'Aucun agent de livraison trouvé.' }}
+    </div>
+  </div>
+
+  <!-- Formulaire de création et de modification -->
+  <div *ngIf="afficherFormulaire" class="overlay" (click)="annuler()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <div>
+          <h2>{{ modeModification ? "Modifier l'agent" : 'Nouvel agent' }}</h2>
+          <p class="card-subtitle">
+            {{ modeModification
+              ? 'Modifiez les informations du compte.'
+              : "L'identifiant sera attribué automatiquement." }}
+          </p>
+        </div>
+
+        <button type="button" class="close" (click)="annuler()" aria-label="Fermer">×</button>
+      </div>
+
+      <div *ngIf="erreur" class="message error" style="margin: 16px 24px 0;">
+        {{ erreur }}
+      </div>
+
+      <div class="form-grid">
+
+        <div class="form-group" *ngIf="modeModification">
+          <label>Identifiant de l'agent</label>
+          <input [ngModel]="agentForm.id" readonly>
+          <small>Cet identifiant ne peut pas être modifié.</small>
+        </div>
+
+        <div class="form-group">
+          <label for="nom">Nom *</label>
+          <input id="nom"
+                 [(ngModel)]="agentForm.nom"
+                 placeholder="Saisir le nom"
+                 autocomplete="family-name">
+        </div>
+
+        <div class="form-group">
+          <label for="prenom">Prénom *</label>
+          <input id="prenom"
+                 [(ngModel)]="agentForm.prenom"
+                 placeholder="Saisir le prénom"
+                 autocomplete="given-name">
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input id="email"
+                 type="email"
+                 [(ngModel)]="agentForm.email"
+                 (ngModelChange)="erreurEmail = ''"
+                 placeholder="agent@example.com"
+                 autocomplete="email">
+          <small *ngIf="erreurEmail" style="color: #dc2626; font-weight: 600;">
+            {{ erreurEmail }}
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="telephone">Téléphone</label>
+          <input id="telephone"
+                 type="tel"
+                 [(ngModel)]="agentForm.telephone"
+                 placeholder="Numéro de téléphone"
+                 autocomplete="tel">
+        </div>
+
+        <div class="form-group">
+          <label for="motDePasse">
+            {{ modeModification
+              ? 'Nouveau mot de passe (facultatif)'
+              : 'Mot de passe *' }}
+          </label>
+          <input id="motDePasse"
+                 type="password"
+                 [(ngModel)]="agentForm.motDePasseHash"
+                 [placeholder]="modeModification
+                   ? 'Laisser vide pour conserver le mot de passe'
+                   : 'Créer un mot de passe'"
+                 autocomplete="new-password">
+        </div>
+
+        <div class="form-group">
+          <label for="vehicule">Identifiant du véhicule</label>
+          <input id="vehicule"
+                 [(ngModel)]="agentForm.idVehicule"
+                 placeholder="Ex. VEH001">
+        </div>
+
+        <div class="form-group">
+          <label for="zone">Zone affectée</label>
+          <input id="zone"
+                 [(ngModel)]="agentForm.zoneAffectee"
+                 placeholder="Ex. El Jadida">
+        </div>
+
+        <div class="form-group checkbox-group" *ngIf="modeModification">
+          <label>
+            <input type="checkbox" [(ngModel)]="agentForm.actif">
+            Compte actif
+          </label>
+        </div>
+
+      </div>
+
+      <div *ngIf="erreur" class="message error" style="margin: 0 24px 12px;">
+        {{ erreur }}
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" (click)="annuler()">
+          Annuler
+        </button>
+
+        <button type="button"
+                class="btn btn-primary"
+                [disabled]="chargement"
+                (click)="enregistrerAgent()">
+          {{ chargement
+            ? 'Enregistrement...'
+            : (modeModification ? 'Enregistrer les modifications' : "Créer l'agent") }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Détails de l'agent -->
+  <div *ngIf="afficherDetails && agentSelectionne" class="overlay" (click)="fermerDetails()">
+    <div class="details-card" (click)="$event.stopPropagation()">
+
+      <div class="details-header">
+        <h2>Détails de l'agent</h2>
+        <button type="button" class="close" (click)="fermerDetails()" aria-label="Fermer">×</button>
+      </div>
+
+      <div class="details-body">
+        <div class="detail">
+          <span>Identifiant</span>
+          <strong>{{ agentSelectionne.id }}</strong>
+        </div>
+
+        <div class="detail">
+          <span>Nom complet</span>
+          <strong>{{ agentSelectionne.prenom }} {{ agentSelectionne.nom }}</strong>
+        </div>
+
+        <div class="detail">
+          <span>Email</span>
+          <strong>{{ agentSelectionne.email || '-' }}</strong>
+        </div>
+
+        <div class="detail">
+          <span>Téléphone</span>
+          <strong>{{ agentSelectionne.telephone || '-' }}</strong>
+        </div>
+
+        <div class="detail">
+          <span>Véhicule</span>
+          <strong>{{ agentSelectionne.idVehicule || 'Non affecté' }}</strong>
+        </div>
+
+        <div class="detail">
+          <span>Zone affectée</span>
+          <strong>{{ agentSelectionne.zoneAffectee || 'Non affectée' }}</strong>
+        </div>
+
+        <div class="detail">
+          <span>Rôle</span>
+          <strong>{{ agentSelectionne.role || 'AGENT_LIVRAISON' }}</strong>
+        </div>
+
+        <div class="detail">
+          <span>Statut</span>
+          <strong>{{ agentSelectionne.actif ? 'Actif' : 'Inactif' }}</strong>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>

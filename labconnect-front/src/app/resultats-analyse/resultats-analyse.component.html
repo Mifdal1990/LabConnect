@@ -1,0 +1,357 @@
+<div class="page-resultats">
+  <header class="page-header">
+    <div>
+      <nav class="breadcrumb">Laboratoire / Analyses / Résultats</nav>
+      <h1 class="page-title">Gestion des résultats d’analyse</h1>
+      <p class="page-subtitle">
+        Saisie, suivi, association de documents PDF et rattachement aux rapports médicaux.
+      </p>
+    </div>
+
+    <div class="barre-actions">
+      <button type="button" class="btn-secondary" (click)="chargerResultats(true)" [disabled]="chargement">
+        {{ chargement ? 'Actualisation...' : 'Actualiser' }}
+      </button>
+      <button type="button" class="btn-primary" (click)="ouvrirCreation()">
+        + Nouveau résultat
+      </button>
+    </div>
+  </header>
+
+  <div *ngIf="message" class="alert alert-success">{{ message }}</div>
+  <div *ngIf="erreur" class="alert alert-danger">{{ erreur }}</div>
+
+  <section class="stats-grid" aria-label="Statistiques des résultats">
+    <div class="stat-card accent-blue">
+      <div class="stat-label">Total des résultats</div>
+      <div class="stat-value">{{ totalResultats }}</div>
+      <div class="stat-sub">Résultats enregistrés</div>
+    </div>
+
+    <div class="stat-card accent-amber">
+      <div class="stat-label">Renseignés</div>
+      <div class="stat-value">{{ resultatsAvecValeur }}</div>
+      <div class="stat-sub">Avec valeur saisie</div>
+    </div>
+
+    <div class="stat-card accent-cyan">
+      <div class="stat-label">Hors norme / Anormaux</div>
+      <div class="stat-value">{{ resultatsAnormaux }}</div>
+      <div class="stat-sub">À vérifier ou signaler</div>
+    </div>
+
+    <div class="stat-card accent-green">
+      <div class="stat-label">Liés à un rapport</div>
+      <div class="stat-value">{{ resultatsAssociesRapport }}</div>
+      <div class="stat-sub">Rattachés à un rapport</div>
+    </div>
+  </section>
+
+  <form *ngIf="formulaireVisible" (ngSubmit)="enregistrer()" class="formulaire-resultat">
+    <h3>{{ modeModification ? 'Modifier le résultat' : 'Nouveau résultat d’analyse' }}</h3>
+
+    <!-- Sélection de la demande avec recherche rapide (001, 1, DEM-001) -->
+    <div>
+      <label for="demandeSelect">Demande d’analyse *</label>
+
+      <div class="recherche-demande-box">
+        <button
+          type="button"
+          class="btn-prefix-dem"
+          (click)="appliquerPrefixeDem()"
+          title="Ajouter DEM-"
+        >
+          DEM-
+        </button>
+
+        <div class="input-recherche-wrap">
+          <input
+            id="rechercheDemandeInput"
+            type="text"
+            name="rechercheDemande"
+            placeholder="001, 1 ou DEM-001..."
+            [(ngModel)]="rechercheDemande"
+          />
+          <button
+            *ngIf="rechercheDemande"
+            type="button"
+            class="btn-clear-search"
+            (click)="effacerRechercheDemande()"
+            title="Effacer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <button
+          *ngIf="rechercheDemande && demandesFiltrees.length > 0"
+          type="button"
+          class="btn-ok-dem"
+          (click)="selectionnerPremiereDemandeFiltree()"
+          title="Choisir la 1ère demande trouvée"
+        >
+          OK
+        </button>
+      </div>
+
+      <small class="hint-recherche">
+        {{ demandesFiltrees.length }} / {{ demandes.length }} demande(s)
+      </small>
+
+      <select
+        id="demandeSelect"
+        name="demandeId"
+        [(ngModel)]="formulaire.demandeId"
+        (ngModelChange)="onDemandeChange($event)"
+        required
+      >
+        <option value="">
+          {{
+            chargementDemandes
+              ? 'Chargement des demandes...'
+              : (demandesFiltrees.length > 0
+                  ? '-- Sélectionner une demande --'
+                  : 'Aucune demande trouvée')
+          }}
+        </option>
+        <option *ngFor="let d of demandesFiltrees" [value]="d.id">
+          {{ libelleDemande(d) }}
+        </option>
+      </select>
+    </div>
+
+    <div>
+      <label for="typeTestSelect">Type de test *</label>
+      <select
+        id="typeTestSelect"
+        name="typeTestId"
+        [(ngModel)]="formulaire.typeTestId"
+        [disabled]="chargementTypesTests || !formulaire.demandeId"
+        required
+      >
+        <option value="">
+          {{ chargementTypesTests ? 'Chargement...' : '-- Sélectionner un type de test --' }}
+        </option>
+        <option *ngFor="let t of typesTests" [value]="t.id">
+          {{ libelleTypeTest(t) }}
+        </option>
+      </select>
+      <small *ngIf="erreurTypesTests" class="text-danger">{{ erreurTypesTests }}</small>
+    </div>
+
+    <div>
+      <label for="dateResultat">Date du résultat *</label>
+      <input
+        id="dateResultat"
+        type="datetime-local"
+        name="dateResultat"
+        [(ngModel)]="formulaire.dateResultat"
+        required
+      />
+    </div>
+
+    <div>
+      <label for="valeur">Valeur</label>
+      <input id="valeur" type="text" name="valeur" [(ngModel)]="formulaire.valeur" />
+    </div>
+
+    <div>
+      <label for="unite">Unité</label>
+      <input id="unite" type="text" name="unite" [(ngModel)]="formulaire.unite" />
+    </div>
+
+    <div>
+      <label for="valeurReferenceMin">Référence min</label>
+      <input
+        id="valeurReferenceMin"
+        type="number"
+        step="any"
+        name="valeurReferenceMin"
+        [(ngModel)]="formulaire.valeurReferenceMin"
+      />
+    </div>
+
+    <div>
+      <label for="valeurReferenceMax">Référence max</label>
+      <input
+        id="valeurReferenceMax"
+        type="number"
+        step="any"
+        name="valeurReferenceMax"
+        [(ngModel)]="formulaire.valeurReferenceMax"
+      />
+    </div>
+
+    <div>
+      <label for="interpretation">Interprétation</label>
+      <input
+        id="interpretation"
+        type="text"
+        name="interpretation"
+        [(ngModel)]="formulaire.interpretation"
+      />
+    </div>
+
+    <div class="champ-plein">
+      <label for="commentaire">Commentaire</label>
+      <textarea
+        id="commentaire"
+        name="commentaire"
+        [(ngModel)]="formulaire.commentaire"
+      ></textarea>
+    </div>
+
+    <fieldset class="bloc-pdf-demande">
+      <legend>Document PDF associé à la demande</legend>
+
+      <div *ngIf="!formulaire.demandeId" class="texte-aide">
+        Sélectionnez d’abord une demande pour associer ou consulter ses fichiers PDF.
+      </div>
+
+      <div *ngIf="formulaire.demandeId">
+        <div *ngIf="estPersonnelLaboratoire" class="zone-upload-pdf">
+          <label for="fichierPdfFormulaire">Fichier PDF (max 15 Mo)</label>
+          <input
+            id="fichierPdfFormulaire"
+            type="file"
+            accept=".pdf,application/pdf"
+            (change)="onFichierPdfFormulaireChange($event)"
+          />
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="!fichierPdfFormulaire || importPdfEnCours"
+            (click)="associerPdfALaDemande()"
+          >
+            {{ importPdfEnCours ? 'Association en cours...' : 'Associer le PDF maintenant' }}
+          </button>
+        </div>
+
+        <div *ngIf="messagePdfFormulaire" class="text-success">{{ messagePdfFormulaire }}</div>
+        <div *ngIf="erreurPdfFormulaire" class="text-danger">{{ erreurPdfFormulaire }}</div>
+
+        <div *ngIf="chargementDocumentsPdf" class="texte-aide">
+          Chargement des PDF de la demande...
+        </div>
+
+        <ul *ngIf="!chargementDocumentsPdf && documentsPdfDemande.length > 0" class="liste-pdf">
+          <li *ngFor="let doc of documentsPdfDemande">
+            <span>{{ doc.nomFichierOriginal || doc.nomFichier || ('PDF #' + doc.id) }}</span>
+            <button type="button" class="btn-action-info" (click)="consulterDocumentPdf(doc)">
+              Consulter
+            </button>
+            <button type="button" class="btn-action-neutral" (click)="telechargerDocumentPdf(doc)">
+              Télécharger
+            </button>
+            <button
+              *ngIf="estPersonnelLaboratoire"
+              type="button"
+              class="btn-action-danger"
+              (click)="supprimerDocumentPdf(doc)"
+            >
+              Supprimer
+            </button>
+          </li>
+        </ul>
+
+        <p *ngIf="!chargementDocumentsPdf && documentsPdfDemande.length === 0" class="texte-aide">
+          Aucun PDF associé à cette demande pour le moment.
+        </p>
+      </div>
+    </fieldset>
+
+    <div class="actions-formulaire">
+      <button type="submit" class="btn-primary" [disabled]="enregistrementEnCours">
+        {{ enregistrementEnCours ? 'Enregistrement...' : 'Enregistrer' }}
+      </button>
+      <button
+        type="button"
+        class="btn-secondary"
+        (click)="fermerFormulaire()"
+        [disabled]="enregistrementEnCours"
+      >
+        Annuler
+      </button>
+    </div>
+  </form>
+
+  <section class="liste-resultats">
+    <div class="section-header">
+      <div>
+        <h2>Liste des résultats</h2>
+        <p class="section-subtitle">Consultez et gérez les résultats d’analyse enregistrés.</p>
+      </div>
+      <span class="badge-compteur">{{ resultats.length }} résultat(s)</span>
+    </div>
+
+    <p *ngIf="chargement" class="etat-liste">Chargement des résultats...</p>
+    <p *ngIf="!chargement && resultats.length === 0" class="etat-liste">
+      Aucun résultat disponible.
+    </p>
+
+    <div class="table-responsive" *ngIf="!chargement && resultats.length > 0">
+      <table>
+        <thead>
+          <tr>
+            <th>IDENTIFIANT</th>
+            <th>DEMANDE</th>
+            <th>TYPE DE TEST</th>
+            <th>VALEUR</th>
+            <th>RÉFÉRENCES</th>
+            <th>INTERPRÉTATION</th>
+            <th>DATE</th>
+            <th>RAPPORT</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of resultats">
+            <td class="col-id">{{ r.id }}</td>
+            <td>{{ r.demande?.reference || r.demande?.id || '—' }}</td>
+            <td>
+              {{
+                r.typeTest?.nom ||
+                r.typeTest?.libelle ||
+                r.typeTest?.intitule ||
+                r.typeTest?.code ||
+                r.typeTest?.id ||
+                '—'
+              }}
+            </td>
+            <td>
+              <span class="valeur-principale">
+                {{ r.valeur != null && r.valeur !== '' ? r.valeur : '—' }}
+              </span>
+              <small *ngIf="r.unite" class="unite-texte"> {{ r.unite }}</small>
+            </td>
+            <td>
+              <span *ngIf="r.valeurReferenceMin != null || r.valeurReferenceMax != null">
+                {{ r.valeurReferenceMin ?? '?' }} – {{ r.valeurReferenceMax ?? '?' }}
+              </span>
+              <span *ngIf="r.valeurReferenceMin == null && r.valeurReferenceMax == null">—</span>
+            </td>
+            <td>
+              <span *ngIf="r.interpretation" class="badge-interpretation">
+                {{ r.interpretation }}
+              </span>
+              <span *ngIf="!r.interpretation">—</span>
+            </td>
+            <td>{{ r.dateResultat ? (r.dateResultat | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+            <td>{{ libelleRapport(r.rapport) }}</td>
+            <td class="actions-ligne">
+              <button type="button" class="btn-action-warn" (click)="ouvrirModification(r)">
+                Modifier
+              </button>
+              <button type="button" class="btn-action-info" (click)="associerRapport(r)">
+                Rapport
+              </button>
+              <button type="button" class="btn-action-danger" (click)="supprimer(r)">
+                Supprimer
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

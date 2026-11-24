@@ -1,0 +1,935 @@
+<div class="page-container">
+
+  <!-- EN-TÊTE -->
+  <header class="page-header">
+
+    <div class="header-text">
+
+      <p class="surtitle">LABCONNECT / LOGISTIQUE</p>
+
+      <h1>Missions de livraison</h1>
+
+      <p class="subtitle">
+        Consultez et gérez les missions de transport des échantillons.
+      </p>
+
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="chargerMissions()"
+      [disabled]="chargement || actionEnCours">
+
+      <span class="button-icon">↻</span>
+
+      {{ chargement ? 'Chargement...' : 'Actualiser' }}
+
+    </button>
+
+  </header>
+
+  <!-- MESSAGES -->
+  <div
+    class="alert alert-success"
+    *ngIf="succes"
+    role="status">
+
+    <span class="alert-symbol">✓</span>
+
+    <span class="alert-message">
+      {{ succes }}
+    </span>
+
+    <button
+      type="button"
+      class="alert-close"
+      (click)="succes = ''"
+      aria-label="Fermer">
+      ×
+    </button>
+
+  </div>
+
+  <div
+    class="alert alert-error"
+    *ngIf="erreur"
+    role="alert">
+
+    <span class="alert-symbol">!</span>
+
+    <span class="alert-message">
+      {{ erreur }}
+    </span>
+
+    <button
+      type="button"
+      class="alert-close"
+      (click)="erreur = ''"
+      aria-label="Fermer">
+      ×
+    </button>
+
+  </div>
+
+  <!-- STATISTIQUES -->
+  <section class="stats-grid">
+
+    <!-- TOTAL -->
+    <article class="stat-card stat-total">
+
+      <div class="stat-top">
+
+        <span class="stat-label">
+          Total des missions
+        </span>
+
+        <span class="stat-icon">M</span>
+
+      </div>
+
+      <div class="stat-value">
+        {{ missions.length }}
+      </div>
+
+      <div class="stat-description">
+        Toutes les missions chargées
+      </div>
+
+    </article>
+
+    <!-- PLANIFIÉES -->
+    <article class="stat-card stat-planned">
+
+      <div class="stat-top">
+
+        <span class="stat-label">
+          Planifiées
+        </span>
+
+        <span class="stat-icon">P</span>
+
+      </div>
+
+      <div class="stat-value">
+        {{ nombrePlanifiees }}
+      </div>
+
+      <div class="stat-description">
+        En attente de démarrage
+      </div>
+
+    </article>
+
+    <!-- EN COURS -->
+    <article class="stat-card stat-progress">
+
+      <div class="stat-top">
+
+        <span class="stat-label">
+          En cours
+        </span>
+
+        <span class="stat-icon">E</span>
+
+      </div>
+
+      <div class="stat-value">
+        {{ nombreEnCours }}
+      </div>
+
+      <div class="stat-description">
+        Missions en traitement
+      </div>
+
+    </article>
+
+    <!-- TERMINÉES -->
+    <article class="stat-card stat-completed">
+
+      <div class="stat-top">
+
+        <span class="stat-label">
+          Terminées
+        </span>
+
+        <span class="stat-icon">T</span>
+
+      </div>
+
+      <div class="stat-value">
+        {{ nombreTerminees }}
+      </div>
+
+      <div class="stat-description">
+        Missions clôturées
+      </div>
+
+    </article>
+
+  </section>
+
+  <!-- LISTE DES MISSIONS -->
+  <section class="content-card">
+
+    <!-- EN-TÊTE DE LA LISTE -->
+    <div class="section-heading">
+
+      <div>
+
+        <h2>Liste des missions</h2>
+
+        <p>
+          Recherchez, filtrez et consultez les demandes associées.
+        </p>
+
+      </div>
+
+      <span class="result-count">
+        {{ missionsFiltrees.length }} résultat(s)
+      </span>
+
+    </div>
+
+    <!-- FILTRES -->
+    <div class="filters">
+
+      <!-- RECHERCHE -->
+      <div class="field search-field">
+
+        <label for="recherche">
+          Recherche
+        </label>
+
+        <div class="input-with-icon">
+
+          <span class="search-icon">⌕</span>
+
+          <input
+            id="recherche"
+            type="search"
+            [(ngModel)]="recherche"
+            placeholder="Référence, destination, agent ou demande..." />
+
+        </div>
+
+      </div>
+
+      <!-- FILTRE STATUT -->
+      <div class="field status-field">
+
+        <label for="statut">
+          Statut de la mission
+        </label>
+
+        <select
+          id="statut"
+          [(ngModel)]="statutFiltre">
+
+          <option value="TOUS">
+            Tous les statuts
+          </option>
+
+          <option value="PLANIFIEE">
+            Planifiée
+          </option>
+
+          <option value="EN_COURS">
+            En cours
+          </option>
+
+          <option value="TERMINEE">
+            Terminée
+          </option>
+
+          <option value="ANNULEE">
+            Annulée
+          </option>
+
+        </select>
+
+      </div>
+
+      <!-- RÉINITIALISATION -->
+      <button
+        type="button"
+        class="btn btn-secondary reset-button"
+        (click)="reinitialiserFiltres()">
+
+        Réinitialiser
+
+      </button>
+
+    </div>
+
+    <!-- CHARGEMENT DES MISSIONS -->
+    <div
+      class="loading-state"
+      *ngIf="chargement">
+
+      <span class="loader"></span>
+
+      <p>
+        Chargement des missions...
+      </p>
+
+    </div>
+
+    <!-- LISTE VIDE -->
+    <div
+      class="empty-state"
+      *ngIf="
+        !chargement &&
+        missionsFiltrees.length === 0
+      ">
+
+      <div class="empty-icon">—</div>
+
+      <h3>
+        Aucune mission trouvée
+      </h3>
+
+      <p>
+        Aucune mission ne correspond à vos critères de recherche,
+        ou aucune mission n'est encore enregistrée.
+      </p>
+
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="reinitialiserFiltres()">
+
+        Effacer les filtres
+
+      </button>
+
+    </div>
+
+    <!-- TABLEAU DES MISSIONS -->
+    <div
+      class="table-wrapper"
+      *ngIf="
+        !chargement &&
+        missionsFiltrees.length > 0
+      ">
+
+      <table class="missions-table">
+
+        <thead>
+
+          <tr>
+
+            <th>Mission</th>
+
+            <th>Agent de livraison</th>
+
+            <th>Départ</th>
+
+            <th>Destination</th>
+
+            <th>Date planifiée</th>
+
+            <th>Statut</th>
+
+            <th class="actions-column">
+              Actions
+            </th>
+
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          <ng-container
+            *ngFor="let mission of missionsFiltrees">
+
+            <!-- LIGNE PRINCIPALE DE LA MISSION -->
+            <tr
+              class="mission-row"
+              [class.mission-expanded]="
+                missionEchantillonsId === mission.id
+              ">
+
+              <!-- INFORMATIONS MISSION -->
+              <td>
+
+                <div class="mission-reference">
+                  {{ mission.reference || 'Sans référence' }}
+                </div>
+
+                <div class="identifier">
+
+                  <span class="identifier-label">
+                    ID mission
+                  </span>
+
+                  <code>
+                    {{ mission.id }}
+                  </code>
+
+                </div>
+
+              </td>
+
+              <!-- AGENT DE LIVRAISON -->
+              <td>
+
+                <div class="agent-name">
+                  {{ nomAgent(mission) }}
+                </div>
+
+                <small class="secondary-text">
+
+                  {{
+                    mission.agentLivraison.id ||
+                    'ID non renseigné'
+                  }}
+
+                </small>
+
+              </td>
+
+              <!-- POINT DE DÉPART -->
+              <td>
+
+                <span class="location-text">
+                  {{ mission.pointDepart || '—' }}
+                </span>
+
+              </td>
+
+              <!-- DESTINATION -->
+              <td>
+
+                <span class="location-text">
+                  {{ mission.destination || '—' }}
+                </span>
+
+              </td>
+
+              <!-- DATE PLANIFIÉE -->
+              <td class="date-cell">
+
+                {{ formaterDate(mission.datePlanifiee) }}
+
+              </td>
+
+              <!-- STATUT -->
+              <td>
+
+                <span
+                  class="status-badge"
+                  [ngClass]="classeStatut(mission.statut)">
+
+                  <span class="status-dot"></span>
+
+                  {{ libelleStatut(mission.statut) }}
+
+                </span>
+
+              </td>
+
+              <!-- ACTIONS DE LA MISSION -->
+              <td>
+
+                <div class="actions">
+
+                  <!-- AFFICHER LES ÉCHANTILLONS -->
+                  <button
+                    type="button"
+                    class="btn btn-small btn-details"
+                    (click)="afficherEchantillons(mission)"
+                    [disabled]="actionEnCours">
+
+                    {{
+                      missionEchantillonsId === mission.id
+                        ? 'Masquer'
+                        : 'Échantillons'
+                    }}
+
+                  </button>
+
+                  <!-- DÉMARRER -->
+                  <button
+                    *ngIf="mission.statut === 'PLANIFIEE'"
+                    type="button"
+                    class="btn btn-small btn-start"
+                    (click)="demarrer(mission)"
+                    [disabled]="actionEnCours">
+
+                    Démarrer
+
+                  </button>
+
+                  <!-- SCANNER QR -->
+                  <a
+                    *ngIf="mission.statut === 'EN_COURS'"
+                    class="btn btn-small btn-scan"
+                    [routerLink]="[
+                      '/missions-livraison/scan',
+                      mission.id
+                    ]">
+
+                    <span class="scan-icon">▦</span>
+
+                    Scanner QR
+
+                  </a>
+
+                  <!-- TERMINER -->
+                  <button
+                    *ngIf="mission.statut === 'EN_COURS'"
+                    type="button"
+                    class="btn btn-small btn-finish"
+                    (click)="verifierAvantTerminer(mission)"
+                    [disabled]="
+                      actionEnCours ||
+                      chargementEchantillons
+                    ">
+
+                    {{
+                      chargementEchantillons
+                        ? 'Vérification...'
+                        : 'Terminer'
+                    }}
+
+                  </button>
+
+                  <!-- ANNULER -->
+                  <button
+                    *ngIf="
+                      mission.statut === 'PLANIFIEE' ||
+                      mission.statut === 'EN_COURS'
+                    "
+                    type="button"
+                    class="btn btn-small btn-cancel"
+                    (click)="annuler(mission)"
+                    [disabled]="actionEnCours">
+
+                    Annuler
+
+                  </button>
+
+                  <!-- SUPPRIMER -->
+                  <button
+                    *ngIf="mission.statut === 'PLANIFIEE'"
+                    type="button"
+                    class="btn btn-small btn-delete"
+                    (click)="supprimer(mission)"
+                    [disabled]="actionEnCours">
+
+                    Supprimer
+
+                  </button>
+
+                </div>
+
+              </td>
+
+            </tr>
+
+            <!-- ================================================= -->
+            <!-- DÉTAILS DES ÉCHANTILLONS DE LA MISSION -->
+            <!-- ================================================= -->
+
+            <tr
+              *ngIf="missionEchantillonsId === mission.id"
+              class="samples-detail-row">
+
+              <td colspan="7">
+
+                <section class="samples-panel">
+
+                  <!-- EN-TÊTE DES DÉTAILS -->
+                  <div class="samples-header">
+
+                    <div>
+
+                      <span class="panel-eyebrow">
+                        DÉTAILS LOGISTIQUES
+                      </span>
+
+                      <h3>
+                        Échantillons de la mission
+                      </h3>
+
+                      <p>
+
+                        Mission :
+
+                        <strong>
+                          {{ mission.reference }}
+                        </strong>
+
+                      </p>
+
+                    </div>
+
+                    <span class="sample-count">
+
+                      {{ echantillons.length }} échantillon(s)
+
+                    </span>
+
+                  </div>
+
+                  <!-- CHARGEMENT DES ÉCHANTILLONS -->
+                  <div
+                    class="samples-loading"
+                    *ngIf="chargementEchantillons">
+
+                    <span class="loader"></span>
+
+                    <span>
+                      Chargement des échantillons et des demandes...
+                    </span>
+
+                  </div>
+
+                  <!-- AUCUN ÉCHANTILLON -->
+                  <div
+                    class="samples-empty"
+                    *ngIf="
+                      !chargementEchantillons &&
+                      missionEchantillonsId === mission.id &&
+                      echantillons.length === 0
+                    ">
+
+                    <strong>
+                      Aucun échantillon associé
+                    </strong>
+
+                    <p>
+                      Aucun échantillon n'a été renvoyé pour cette mission.
+                    </p>
+
+                  </div>
+
+                  <!-- TABLEAU DES ÉCHANTILLONS -->
+                  <div
+                    class="table-wrapper samples-table-wrapper"
+                    *ngIf="
+                      !chargementEchantillons &&
+                      echantillons.length > 0
+                    ">
+
+                    <table class="samples-table">
+
+                      <thead>
+
+                        <tr>
+
+                          <th>Échantillon</th>
+
+                          <th>Demande d'analyse</th>
+
+                          <th>Code QR</th>
+
+                          <th>Statut</th>
+
+                          <th>Prise en charge</th>
+
+                          <th>Livraison</th>
+
+                          <th>Actions</th>
+
+                        </tr>
+
+                      </thead>
+
+                      <tbody>
+
+                        <tr
+                          *ngFor="let echantillon of echantillons">
+
+                          <!-- IDENTIFIANT ÉCHANTILLON -->
+                          <td>
+
+                            <div class="sample-id">
+                              {{ echantillon.id }}
+                            </div>
+
+                          </td>
+
+                          <!-- DEMANDE ASSOCIÉE -->
+                          <td>
+
+                            <div class="demande-cell">
+
+                              <span class="demande-label">
+                                Référence demande
+                              </span>
+
+                              <strong
+                                class="demande-reference"
+                                *ngIf="
+                                  getDemandeReference(echantillon)
+                                ">
+
+                                {{ getDemandeReference(echantillon) }}
+
+                              </strong>
+
+                              <span
+                                class="not-provided"
+                                *ngIf="
+                                  !getDemandeReference(echantillon)
+                                ">
+
+                                Référence indisponible
+
+                              </span>
+
+                              <div class="demande-id-line">
+
+                                <span class="demande-label">
+                                  ID demande
+                                </span>
+
+                                <code
+                                  class="demande-id"
+                                  *ngIf="
+                                    getDemandeId(echantillon)
+                                  ">
+
+                                  {{ getDemandeId(echantillon) }}
+
+                                </code>
+
+                                <span
+                                  class="not-provided"
+                                  *ngIf="
+                                    !getDemandeId(echantillon)
+                                  ">
+
+                                  ID indisponible
+
+                                </span>
+
+                              </div>
+
+                            </div>
+
+                          </td>
+
+                          <!-- CODE QR -->
+                          <td>
+
+                            <code class="qr-code">
+
+                              {{ echantillon.codeBarreQR || '—' }}
+
+                            </code>
+
+                          </td>
+
+                          <!-- STATUT ÉCHANTILLON -->
+                          <td>
+
+                            <span
+                              class="status-badge sample-status"
+                              [ngClass]="
+                                classeStatutEchantillon(
+                                  echantillon.statut
+                                )
+                              ">
+
+                              <span class="status-dot"></span>
+
+                              {{
+                                libelleStatutEchantillon(
+                                  echantillon.statut
+                                )
+                              }}
+
+                            </span>
+
+                          </td>
+
+                          <!-- DATE PRISE EN CHARGE -->
+                          <td class="date-cell">
+
+                            {{
+                              formaterDate(
+                                echantillon.datePriseEnCharge
+                              )
+                            }}
+
+                          </td>
+
+                          <!-- DATE LIVRAISON -->
+                          <td class="date-cell">
+
+                            {{
+                              formaterDate(
+                                echantillon.dateLivraison
+                              )
+                            }}
+
+                          </td>
+
+                          <!-- ACTIONS ÉCHANTILLON -->
+                          <td>
+
+                            <div class="actions sample-actions">
+
+                              <!-- PRENDRE EN CHARGE -->
+                              <button
+                                *ngIf="
+                                  mission.statut === 'EN_COURS' &&
+                                  (
+                                    echantillon.statut === 'PRELEVE' ||
+                                    echantillon.statut === 'CONFORME'
+                                  )
+                                "
+                                type="button"
+                                class="btn btn-small btn-start"
+                                [class.action-grisee]="actionEchantillonGrisee(mission, echantillon)"
+                                [attr.aria-disabled]="actionEchantillonGrisee(mission, echantillon) ? 'true' : null"
+                                [style.pointer-events]="actionEchantillonGrisee(mission, echantillon) ? 'none' : 'auto'"
+                                [title]="estAgentLivraison ? 'Action interdite pour l’agent de livraison' : 'Prendre en charge l’échantillon'"
+                                (click)="
+                                  prendreEnCharge(
+                                    mission,
+                                    echantillon
+                                  )
+                                "
+                                [disabled]="actionEchantillonGrisee(mission, echantillon)">
+
+                                Prendre en charge
+
+                              </button>
+
+                              <!-- CONFIRMER LIVRAISON -->
+                              <button
+                                *ngIf="
+                                  mission.statut === 'EN_COURS' &&
+                                  echantillon.statut === 'EN_TRANSIT'
+                                "
+                                type="button"
+                                class="btn btn-small btn-finish"
+                                [class.action-grisee]="actionEchantillonGrisee(mission, echantillon)"
+                                [attr.aria-disabled]="actionEchantillonGrisee(mission, echantillon) ? 'true' : null"
+                                [style.pointer-events]="actionEchantillonGrisee(mission, echantillon) ? 'none' : 'auto'"
+                                [title]="estAgentLivraison ? 'Action interdite pour l’agent de livraison' : 'Confirmer la livraison de l’échantillon'"
+                                (click)="
+                                  livrer(
+                                    mission,
+                                    echantillon
+                                  )
+                                "
+                                [disabled]="actionEchantillonGrisee(mission, echantillon)">
+
+                                Confirmer livraison
+
+                              </button>
+
+                              <!-- LIVRAISON CONFIRMÉE -->
+                              <span
+                                class="delivery-confirmed"
+                                *ngIf="
+                                  echantillon.statut === 'RECU_LABO'
+                                ">
+
+                                Livraison confirmée
+
+                              </span>
+
+                              <!-- AUCUNE ACTION -->
+                              <span
+                                class="no-action"
+                                *ngIf="
+                                  echantillon.statut !== 'PRELEVE' &&
+                                  echantillon.statut !== 'CONFORME' &&
+                                  echantillon.statut !== 'EN_TRANSIT' &&
+                                  echantillon.statut !== 'RECU_LABO'
+                                ">
+
+                                Aucune action disponible
+
+                              </span>
+
+                            </div>
+
+                          </td>
+
+                        </tr>
+
+                      </tbody>
+
+                    </table>
+
+                  </div>
+
+                  <!-- ================================================= -->
+                  <!-- RÉSUMÉ AVANT CLÔTURE DE LA MISSION -->
+                  <!-- ================================================= -->
+
+                  <!-- ÉCHANTILLONS ENCORE NON REÇUS -->
+                  <div
+                    class="alert alert-error"
+                    *ngIf="
+                      !chargementEchantillons &&
+                      missionEchantillonsId === mission.id &&
+                      echantillons.length > 0 &&
+                      nombreEchantillonsNonRecus(mission) > 0
+                    ">
+
+                    <span class="alert-symbol">!</span>
+
+                    <span class="alert-message">
+
+                      {{ nombreEchantillonsNonRecus(mission) }}
+
+                      échantillon(s) restent à recevoir au laboratoire.
+
+                      La mission ne peut pas encore être terminée.
+
+                    </span>
+
+                  </div>
+
+                  <!-- TOUS LES ÉCHANTILLONS SONT REÇUS -->
+                  <div
+                    class="alert alert-success"
+                    *ngIf="tousEchantillonsRecus(mission)">
+
+                    <span class="alert-symbol">✓</span>
+
+                    <span class="alert-message">
+
+                      Tous les échantillons sont reçus au laboratoire.
+
+                      La mission peut être terminée.
+
+                    </span>
+
+                  </div>
+
+                </section>
+
+              </td>
+
+            </tr>
+
+          </ng-container>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </section>
+
+  <!-- PIED DE PAGE -->
+  <footer class="footer-note">
+
+    <span class="footer-indicator"></span>
+
+    Les opérations sont exécutées sur le serveur LabConnect.
+
+  </footer>
+
+</div>

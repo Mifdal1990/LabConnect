@@ -1,0 +1,568 @@
+<div class="personnel-page">
+
+  <!-- En-tête -->
+  <header class="page-header">
+    <div class="header-text">
+      <div class="breadcrumb">
+        <span>Administration</span>
+        <span class="separator">/</span>
+        <span>Personnel laboratoire</span>
+      </div>
+
+      <h1>Personnel de laboratoire</h1>
+      <p>Gestion des personnels et de leurs affectations aux laboratoires.</p>
+    </div>
+
+    <button class="btn-primary" type="button" (click)="ouvrirAjout()">
+      <span class="btn-icon">+</span>
+      Nouveau personnel
+    </button>
+  </header>
+
+  <!-- Messages -->
+  <div class="alert alert-success" *ngIf="messageSucces">
+    <span class="alert-icon">✓</span>
+    <span>{{ messageSucces }}</span>
+    <button type="button" (click)="messageSucces = ''">×</button>
+  </div>
+
+  <div class="alert alert-error" *ngIf="erreur && !afficherFormulaire">
+    <span class="alert-icon">!</span>
+    <span>{{ erreur }}</span>
+    <button type="button" (click)="erreur = ''">×</button>
+  </div>
+
+  <!-- Statistiques -->
+  <section class="stats-grid">
+    <article class="stat-card">
+      <div class="stat-icon total-icon">P</div>
+      <div class="stat-content">
+        <span class="stat-label">Total personnels</span>
+        <strong class="stat-value">{{ nombreTotal }}</strong>
+      </div>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon active-icon">A</div>
+      <div class="stat-content">
+        <span class="stat-label">Personnels actifs</span>
+        <strong class="stat-value">{{ nombreActifs }}</strong>
+      </div>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon inactive-icon">I</div>
+      <div class="stat-content">
+        <span class="stat-label">Personnels inactifs</span>
+        <strong class="stat-value">{{ nombreInactifs }}</strong>
+      </div>
+    </article>
+  </section>
+
+  <!-- Liste -->
+  <section class="content-card">
+
+    <div class="list-header">
+      <div>
+        <h2>Liste des personnels</h2>
+        <p>Consultez et gérez les personnels de laboratoire.</p>
+      </div>
+
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+        <input
+          type="text"
+          [(ngModel)]="recherche"
+          placeholder="Rechercher un personnel..."
+          aria-label="Rechercher un personnel"
+        />
+        <button
+          *ngIf="recherche"
+          type="button"
+          class="clear-search"
+          (click)="recherche = ''"
+          aria-label="Effacer la recherche">
+          ×
+        </button>
+      </div>
+    </div>
+
+    <!-- Chargement -->
+    <div class="loading-state" *ngIf="chargement">
+      <div class="spinner"></div>
+      <p>Chargement des personnels...</p>
+    </div>
+
+    <!-- Tableau -->
+    <div class="table-container" *ngIf="!chargement">
+      <table class="personnel-table">
+        <thead>
+          <tr>
+            <th>Personnel</th>
+            <th>Matricule</th>
+            <th>Contact</th>
+            <th>Spécialité</th>
+            <th>Laboratoires affectés</th>
+            <th>Statut</th>
+            <th class="actions-heading">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let personnel of personnelsFiltres">
+
+            <!-- Personnel -->
+            <td>
+              <div class="personnel-info">
+                <div class="avatar">
+                  {{ (personnel.prenom || '?').charAt(0).toUpperCase() }}{{ (personnel.nom || '?').charAt(0).toUpperCase() }}
+                </div>
+
+                <div class="personnel-name">
+                  <strong>
+                    {{ personnel.prenom }} {{ personnel.nom }}
+                  </strong>
+                  <small>{{ personnel.id || '—' }}</small>
+                </div>
+              </div>
+            </td>
+
+            <!-- Matricule -->
+            <td>
+              <span class="matricule">
+                {{ personnel.matriculeLabo || '—' }}
+              </span>
+            </td>
+
+            <!-- Contact -->
+            <td>
+              <div class="contact-info">
+                <span>{{ personnel.email || '—' }}</span>
+                <small>{{ personnel.telephone || 'Aucun téléphone' }}</small>
+              </div>
+            </td>
+
+            <!-- Spécialité -->
+            <td>
+              <span class="specialite">
+                {{ personnel.specialiteAnalyse || 'Non renseignée' }}
+              </span>
+            </td>
+
+            <!-- Laboratoires -->
+            <td>
+              <div class="laboratoire-tags"
+                   *ngIf="personnel.laboratoires?.length; else aucunLabo">
+
+                <span
+                  class="laboratoire-tag"
+                  *ngFor="let laboratoire of personnel.laboratoires">
+                  {{ laboratoire.nom || laboratoire.id }}
+                </span>
+
+              </div>
+
+              <ng-template #aucunLabo>
+                <span class="empty-laboratoire">Aucun laboratoire</span>
+              </ng-template>
+            </td>
+
+            <!-- Statut -->
+            <td>
+              <span
+                class="status-badge"
+                [class.status-active]="personnel.actif"
+                [class.status-inactive]="!personnel.actif">
+
+                <span class="status-dot"></span>
+                {{ personnel.actif ? 'Actif' : 'Inactif' }}
+              </span>
+            </td>
+
+            <!-- Actions -->
+            <td>
+              <div class="action-buttons">
+
+                <button
+                  type="button"
+                  class="action-btn edit-btn"
+                  title="Modifier"
+                  (click)="ouvrirModification(personnel)">
+                  Modifier
+                </button>
+
+                <button
+                  type="button"
+                  class="action-btn toggle-btn"
+                  [title]="personnel.actif ? 'Désactiver' : 'Activer'"
+                  (click)="changerStatut(personnel)">
+                  {{ personnel.actif ? 'Désactiver' : 'Activer' }}
+                </button>
+
+                <button
+                  type="button"
+                  class="action-btn delete-btn"
+                  title="Supprimer"
+                  (click)="supprimer(personnel)">
+                  Supprimer
+                </button>
+
+              </div>
+            </td>
+          </tr>
+
+          <!-- Aucun résultat -->
+          <tr *ngIf="personnelsFiltres.length === 0">
+            <td colspan="7">
+              <div class="empty-state">
+                <div class="empty-icon">P</div>
+                <h3>Aucun personnel trouvé</h3>
+                <p>
+                  {{ recherche
+                    ? 'Aucun résultat ne correspond à votre recherche.'
+                    : 'Aucun personnel de laboratoire enregistré.' }}
+                </p>
+
+                <button
+                  *ngIf="!recherche"
+                  type="button"
+                  class="btn-primary"
+                  (click)="ouvrirAjout()">
+                  Ajouter un personnel
+                </button>
+              </div>
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="table-footer" *ngIf="!chargement">
+      <span>
+        {{ personnelsFiltres.length }}
+        personnel(s) affiché(s)
+      </span>
+    </footer>
+
+  </section>
+
+  <!-- Fenêtre d'ajout / modification -->
+  <div
+    class="modal-overlay"
+    *ngIf="afficherFormulaire"
+    (click)="fermerFormulaire()">
+
+    <section
+      class="personnel-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+      (click)="$event.stopPropagation()">
+
+      <!-- En-tête modal -->
+      <header class="modal-header">
+        <div>
+          <span class="modal-eyebrow">GESTION DES UTILISATEURS</span>
+
+          <h2 id="modal-title">
+            {{ modeModification
+              ? 'Modifier le personnel'
+              : 'Nouveau personnel' }}
+          </h2>
+
+          <p>
+            Renseignez les informations et sélectionnez les laboratoires.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="modal-close"
+          (click)="fermerFormulaire()"
+          [disabled]="enregistrement">
+          ×
+        </button>
+      </header>
+
+      <!-- Formulaire -->
+      <form (ngSubmit)="enregistrer()" #personnelForm="ngForm">
+
+        <div class="modal-body">
+
+          <!-- Erreur en haut du formulaire -->
+          <div class="alert alert-error modal-error" *ngIf="erreur">
+            <span class="alert-icon">!</span>
+            <span>{{ erreur }}</span>
+          </div>
+
+          <!-- Informations personnelles -->
+          <div class="form-section">
+            <div class="section-heading">
+              <span class="section-number">01</span>
+              <div>
+                <h3>Informations personnelles</h3>
+                <p>Identité et coordonnées du personnel.</p>
+              </div>
+            </div>
+
+            <div class="form-grid">
+
+              <div class="form-group">
+                <label for="nom">Nom <span>*</span></label>
+                <input
+                  id="nom"
+                  type="text"
+                  name="nom"
+                  [(ngModel)]="formulaire.nom"
+                  placeholder="Nom"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="prenom">Prénom <span>*</span></label>
+                <input
+                  id="prenom"
+                  type="text"
+                  name="prenom"
+                  [(ngModel)]="formulaire.prenom"
+                  placeholder="Prénom"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="email">Adresse e-mail <span>*</span></label>
+                <input
+                  id="email"
+                  type="email"
+                  name="email"
+                  [(ngModel)]="formulaire.email"
+                  (ngModelChange)="erreurEmail = ''; erreur = ''"
+                  placeholder="exemple@email.com"
+                  required
+                />
+                <small *ngIf="erreurEmail" style="color: #dc2626; font-weight: 600;">
+                  {{ erreurEmail }}
+                </small>
+              </div>
+
+              <div class="form-group">
+                <label for="telephone">Téléphone</label>
+                <input
+                  id="telephone"
+                  type="tel"
+                  name="telephone"
+                  [(ngModel)]="formulaire.telephone"
+                  placeholder="05XXXXXXXX"
+                />
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Informations professionnelles -->
+          <div class="form-section">
+            <div class="section-heading">
+              <span class="section-number">02</span>
+              <div>
+                <h3>Informations professionnelles</h3>
+                <p>Matricule et spécialité d'analyse.</p>
+              </div>
+            </div>
+
+            <div class="form-grid">
+
+              <div class="form-group">
+                <label for="matricule">
+                  Matricule laboratoire <span>*</span>
+                </label>
+                <input
+                  id="matricule"
+                  type="text"
+                  name="matriculeLabo"
+                  [(ngModel)]="formulaire.matriculeLabo"
+                  (ngModelChange)="erreurMatricule = ''; erreur = ''"
+                  placeholder="Ex. PL-001"
+                  required
+                />
+                <small *ngIf="erreurMatricule" style="color: #dc2626; font-weight: 600;">
+                  {{ erreurMatricule }}
+                </small>
+              </div>
+
+              <div class="form-group">
+                <label for="specialite">Spécialité d'analyse</label>
+                <input
+                  id="specialite"
+                  type="text"
+                  name="specialiteAnalyse"
+                  [(ngModel)]="formulaire.specialiteAnalyse"
+                  placeholder="Ex. Biochimie, Hématologie..."
+                />
+              </div>
+
+              <div class="form-group full-width">
+                <label for="password">
+                  {{ modeModification
+                    ? 'Nouveau mot de passe (facultatif)'
+                    : 'Mot de passe *' }}
+                </label>
+
+                <input
+                  id="password"
+                  type="password"
+                  name="motDePasseHash"
+                  [(ngModel)]="formulaire.motDePasseHash"
+                  [required]="!modeModification"
+                  placeholder="Minimum 8 caractères"
+                  autocomplete="new-password"
+                />
+
+                <small *ngIf="modeModification" class="field-hint">
+                  Laissez vide pour conserver le mot de passe actuel.
+                </small>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Affectation aux laboratoires -->
+          <div class="form-section">
+            <div class="section-heading">
+              <span class="section-number">03</span>
+              <div>
+                <h3>Affectation aux laboratoires</h3>
+                <p>Un personnel peut être associé à plusieurs laboratoires.</p>
+              </div>
+            </div>
+
+            <div class="selection-summary">
+              <span>Laboratoires sélectionnés</span>
+              <strong>{{ laboratoiresSelectionnes.length }}</strong>
+            </div>
+
+            <div class="laboratoire-loading" *ngIf="chargementLaboratoires">
+              <div class="spinner"></div>
+              <span>Chargement des laboratoires...</span>
+            </div>
+
+            <div
+              class="laboratoire-list"
+              *ngIf="!chargementLaboratoires && laboratoires.length > 0">
+
+              <label
+                class="laboratoire-option"
+                *ngFor="let laboratoire of laboratoires"
+                [class.selected]="estSelectionne(laboratoire.id)">
+
+                <input
+                  type="checkbox"
+                  [checked]="estSelectionne(laboratoire.id)"
+                  (change)="changerSelectionLaboratoire(
+                    laboratoire.id,
+                    $any($event.target).checked
+                  )"
+                />
+
+                <span class="custom-checkbox"></span>
+
+                <span class="laboratoire-option-info">
+                  <strong>{{ laboratoire.nom }}</strong>
+                  <small>
+                    {{ laboratoire.ville || 'Ville non renseignée' }}
+                    <span *ngIf="laboratoire.adresse">
+                      · {{ laboratoire.adresse }}
+                    </span>
+                  </small>
+                </span>
+
+                <span class="selected-label"
+                      *ngIf="estSelectionne(laboratoire.id)">
+                  Sélectionné
+                </span>
+
+              </label>
+
+            </div>
+
+            <div
+              class="no-laboratoire"
+              *ngIf="!chargementLaboratoires && laboratoires.length === 0">
+              Aucun laboratoire actif disponible.
+            </div>
+
+            <p class="selection-hint">
+              Vous pouvez sélectionner plusieurs laboratoires pour un même personnel.
+            </p>
+          </div>
+
+          <!-- Statut -->
+          <div class="form-section">
+            <div class="section-heading">
+              <span class="section-number">04</span>
+              <div>
+                <h3>Statut du compte</h3>
+                <p>Définissez l'état du personnel.</p>
+              </div>
+            </div>
+
+            <label class="status-option">
+              <input
+                type="checkbox"
+                name="actif"
+                [(ngModel)]="formulaire.actif"
+              />
+
+              <span class="status-switch"></span>
+
+              <span class="status-option-text">
+                <strong>Personnel actif</strong>
+                <small>
+                  Le compte est considéré comme actif.
+                </small>
+              </span>
+            </label>
+          </div>
+
+          <!-- Erreur en bas du formulaire -->
+          <div class="alert alert-error modal-error" *ngIf="erreur">
+            <span class="alert-icon">!</span>
+            <span>{{ erreur }}</span>
+          </div>
+
+        </div>
+
+        <!-- Pied de formulaire -->
+        <footer class="modal-footer">
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="fermerFormulaire()"
+            [disabled]="enregistrement">
+            Annuler
+          </button>
+
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="enregistrement || chargementLaboratoires">
+
+            <span class="button-spinner" *ngIf="enregistrement"></span>
+
+            {{
+              enregistrement
+                ? 'Enregistrement...'
+                : modeModification
+                  ? 'Enregistrer les modifications'
+                  : 'Créer le personnel'
+            }}
+          </button>
+        </footer>
+
+      </form>
+    </section>
+  </div>
+
+</div>

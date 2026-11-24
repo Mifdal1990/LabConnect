@@ -1,0 +1,1138 @@
+
+/* ============================================================
+   CONTENEUR PRINCIPAL
+============================================================ */
+
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  color: #e5e7eb;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.page-mission {
+  width: 100%;
+  max-width: 1450px;
+  margin: 0 auto;
+  padding: 28px;
+  box-sizing: border-box;
+  color: #e5e7eb;
+  background: #202024;
+  border: 1px solid #34343a;
+  border-radius: 14px;
+}
+
+/* ============================================================
+   EN-TÊTE
+============================================================ */
+
+.entete-page {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #38383f;
+}
+
+.entete-texte {
+  min-width: 0;
+}
+
+.surtitre {
+  display: inline-block;
+  margin-bottom: 9px;
+  color: #3b9bea;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+
+.entete-page h2 {
+  margin: 0;
+  color: #f5f5f5;
+  font-size: 25px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.entete-page p {
+  margin: 8px 0 0;
+  color: #9b9ba5;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.btn-retour {
+  flex-shrink: 0;
+  padding: 10px 16px;
+  color: #d4d4d8;
+  background: #303036;
+  border: 1px solid #484850;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.btn-retour:hover:not(:disabled) {
+  background: #3b3b43;
+  border-color: #666671;
+}
+
+/* ============================================================
+   FORMULAIRE
+============================================================ */
+
+.formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+}
+
+.section-formulaire {
+  min-width: 0;
+  padding: 23px;
+  background: #252529;
+  border: 1px solid #393940;
+  border-radius: 11px;
+}
+
+/* ============================================================
+   TITRES DES SECTIONS
+============================================================ */
+
+.titre-section {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 23px;
+}
+
+.numero-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  color: #61b5f4;
+  background: rgba(0, 122, 204, 0.14);
+  border: 1px solid rgba(0, 122, 204, 0.35);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.titre-section h3 {
+  margin: 0;
+  color: #f0f0f2;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.titre-section p {
+  margin: 6px 0 0;
+  color: #9999a3;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ============================================================
+   GRILLE DES CHAMPS
+============================================================ */
+
+.grille-formulaire {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 21px 24px;
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 8px;
+}
+
+.champ label {
+  color: #d5d5dc;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.champ input,
+.champ textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 12px 13px;
+  color: #e9e9ed;
+  background: #1e1e22;
+  border: 1px solid #45454d;
+  border-radius: 7px;
+  outline: none;
+  font-family: inherit;
+  font-size: 13px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.champ input {
+  min-height: 42px;
+}
+
+.champ textarea {
+  min-height: 105px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.champ input:focus,
+.champ textarea:focus {
+  border-color: #007acc;
+  box-shadow: 0 0 0 3px rgba(0, 122, 204, 0.13);
+}
+
+.champ input::placeholder,
+.champ textarea::placeholder {
+  color: #777780;
+}
+
+.champ small {
+  color: #92929c;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* ============================================================
+   CHAMPS AUTOMATIQUES ET LECTURE SEULE
+============================================================ */
+
+.champ input[readonly] {
+  color: #c6dff2;
+  background: #222a31;
+  border-color: #354c5d;
+  cursor: default;
+}
+
+.champ input[readonly]:focus {
+  border-color: #477fa6;
+  box-shadow: none;
+}
+
+.champ input:disabled,
+.champ textarea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.champ-vehicule {
+  position: relative;
+}
+
+.champ-vehicule input {
+  padding-left: 31px;
+}
+
+.vehicule-indicateur {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  width: 7px;
+  height: 7px;
+  background: #39b980;
+  border-radius: 50%;
+  transform: translateY(-50%);
+}
+
+.texte-erreur {
+  color: #f18b8b !important;
+}
+
+/* ============================================================
+   MESSAGES
+============================================================ */
+
+.message {
+  margin-bottom: 17px;
+  padding: 13px 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.message.chargement {
+  color: #a9d9fa;
+  background: rgba(0, 122, 204, 0.10);
+  border-color: rgba(0, 122, 204, 0.30);
+}
+
+.message.erreur {
+  color: #ffaaaa;
+  background: rgba(210, 55, 55, 0.11);
+  border-color: rgba(210, 55, 55, 0.35);
+}
+
+.message.succes {
+  color: #9be4b9;
+  background: rgba(40, 160, 95, 0.11);
+  border-color: rgba(40, 160, 95, 0.35);
+}
+
+.message.reference {
+  color: #b6dfff;
+  background: rgba(0, 122, 204, 0.10);
+  border-color: rgba(0, 122, 204, 0.35);
+}
+
+.message.reference strong {
+  margin-left: 5px;
+  color: #ffffff;
+}
+
+/* ============================================================
+   CARTE DE L'ITINÉRAIRE
+============================================================ */
+
+.section-carte {
+  margin-top: 25px;
+  padding: 18px;
+  background: #202024;
+  border: 1px solid #3d4149;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.entete-carte {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 17px;
+}
+
+.entete-carte h4 {
+  margin: 0;
+  color: #f0f0f2;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.entete-carte p {
+  margin: 6px 0 0;
+  color: #9999a3;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.badge-carte {
+  flex-shrink: 0;
+  padding: 7px 11px;
+  color: #a9d9fa;
+  background: rgba(0, 122, 204, 0.12);
+  border: 1px solid rgba(0, 122, 204, 0.3);
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.badge-carte-ok {
+  color: #9be4b9;
+  background: rgba(40, 160, 95, 0.12);
+  border-color: rgba(40, 160, 95, 0.3);
+}
+
+/* ============================================================
+   LÉGENDE DE LA CARTE
+============================================================ */
+
+.legende-carte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 15px;
+  padding: 11px 13px;
+  background: #29292f;
+  border: 1px solid #3b3b43;
+  border-radius: 7px;
+}
+
+.legende-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #c6c6ce;
+  font-size: 11px;
+}
+
+.pastille-legende {
+  display: inline-block;
+  flex: 0 0 11px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+
+.pastille-cabinet {
+  background: #258be6;
+  box-shadow: 0 0 0 3px rgba(37, 139, 230, 0.18);
+}
+
+.pastille-laboratoire {
+  background: #28b879;
+  box-shadow: 0 0 0 3px rgba(40, 184, 121, 0.18);
+}
+
+.trait-legende {
+  display: inline-block;
+  width: 22px;
+  height: 4px;
+  background: #168bd5;
+  border-radius: 4px;
+}
+
+/* ============================================================
+   RÉSUMÉ DISTANCE ET DURÉE
+============================================================ */
+
+.resume-itineraire {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 15px;
+  padding: 15px 17px;
+  background: #263746;
+  border: 1px solid #385b75;
+  border-radius: 8px;
+}
+
+.indicateur-itineraire {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.indicateur-label {
+  color: #a8bbca;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.indicateur-itineraire strong {
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.indicateur-separateur {
+  width: 1px;
+  height: 34px;
+  background: #49677e;
+}
+
+/* ============================================================
+   CONTENEUR LEAFLET
+============================================================ */
+
+.carte-itineraire {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 390px;
+  min-height: 300px;
+  background: #dce5e9;
+  border: 1px solid #444b54;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Leaflet doit conserver son propre système de positionnement. */
+
+.carte-itineraire .leaflet-pane {
+  z-index: 400;
+}
+
+.carte-itineraire .leaflet-top,
+.carte-itineraire .leaflet-bottom {
+  z-index: 800;
+}
+
+.carte-itineraire .leaflet-control-attribution {
+  font-size: 9px;
+}
+
+.carte-itineraire .leaflet-popup-content-wrapper,
+.carte-itineraire .leaflet-popup-tip {
+  color: #252529;
+}
+
+/* ============================================================
+   MARQUEURS PERSONNALISÉS
+============================================================ */
+
+.marqueur-carte-conteneur {
+  background: transparent;
+  border: none;
+}
+
+.marqueur-carte {
+  display: block;
+  width: 19px;
+  height: 19px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.marqueur-cabinet {
+  background: #258be6;
+}
+
+.marqueur-laboratoire {
+  background: #28b879;
+}
+
+/* ============================================================
+   ERREUR ET NOTE DE LA CARTE
+============================================================ */
+
+.message-erreur-carte {
+  margin-top: 12px;
+  padding: 11px 13px;
+  color: #ffd2a6;
+  background: rgba(210, 125, 45, 0.10);
+  border: 1px solid rgba(210, 125, 45, 0.3);
+  border-radius: 7px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.note-carte {
+  margin: 12px 0 0;
+  color: #92929c;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* ============================================================
+   TABLEAU DES ÉCHANTILLONS
+============================================================ */
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #414149;
+  border-radius: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #55555f #252529;
+}
+
+.table-wrapper table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.table-wrapper thead {
+  background: #303036;
+}
+
+.table-wrapper th {
+  padding: 14px 13px;
+  color: #bfc0c8;
+  border-bottom: 1px solid #484850;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.table-wrapper td {
+  padding: 13px;
+  color: #d0d0d7;
+  border-bottom: 1px solid #38383f;
+  font-size: 12px;
+  vertical-align: middle;
+}
+
+.table-wrapper tbody tr {
+  background: #252529;
+  transition: background 0.15s;
+}
+
+.table-wrapper tbody tr:hover {
+  background: #303039;
+}
+
+.table-wrapper tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.table-wrapper tbody tr.ligne-selectionnee {
+  background: rgba(0, 122, 204, 0.13);
+}
+
+.table-wrapper tbody tr.ligne-selectionnee td {
+  border-bottom-color: rgba(0, 122, 204, 0.25);
+}
+
+.table-wrapper .identifiant {
+  color: #b5dfff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Case à cocher */
+
+.case-selection {
+  width: 16px;
+  height: 16px;
+  accent-color: #007acc;
+  cursor: pointer;
+}
+
+.case-selection:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Badge statut */
+
+.badge-statut {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  color: #8de0b3;
+  background: rgba(39, 174, 96, 0.13);
+  border: 1px solid rgba(39, 174, 96, 0.28);
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Pied du tableau */
+
+.pied-tableau {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 13px;
+  background: #29292f;
+  border-top: 1px solid #414149;
+}
+
+.pied-tableau span {
+  color: #b8b8c1;
+  font-size: 12px;
+}
+
+.pied-tableau strong {
+  color: #60b5f3;
+  font-size: 15px;
+}
+
+.btn-actualiser {
+  padding: 8px 12px;
+  color: #b8dcf5;
+  background: #263746;
+  border: 1px solid #385b75;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-actualiser:hover:not(:disabled) {
+  background: #304b60;
+}
+
+.aide-selection {
+  display: block;
+  padding: 12px 13px;
+  color: #9999a3;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* ============================================================
+   ÉTAT VIDE
+============================================================ */
+
+.etat-vide {
+  padding: 30px 20px;
+  text-align: center;
+  background: #202024;
+  border: 1px dashed #4a4a53;
+  border-radius: 8px;
+}
+
+.etat-vide strong {
+  color: #d5d5dc;
+  font-size: 13px;
+}
+
+.etat-vide p {
+  margin: 9px 0 0;
+  color: #92929c;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ============================================================
+   ACTIONS DU FORMULAIRE
+============================================================ */
+
+.actions-formulaire {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 5px;
+}
+
+.note {
+  margin: 0;
+  color: #92929c;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.groupe-boutons {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.btn-annuler,
+.btn-enregistrer {
+  min-height: 42px;
+  padding: 0 19px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, opacity 0.2s;
+}
+
+.btn-annuler {
+  color: #d0d0d7;
+  background: #303036;
+  border: 1px solid #484850;
+}
+
+.btn-annuler:hover:not(:disabled) {
+  background: #414149;
+}
+
+.btn-enregistrer {
+  color: #ffffff;
+  background: #007acc;
+  border: 1px solid #168bd5;
+}
+
+.btn-enregistrer:hover:not(:disabled) {
+  background: #0789df;
+  border-color: #36a3ed;
+}
+
+.btn-enregistrer:disabled,
+.btn-annuler:disabled,
+.btn-retour:disabled,
+.btn-actualiser:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   RESPONSIVE - TABLETTES
+============================================================ */
+
+@media (max-width: 900px) {
+
+  .page-mission {
+    padding: 20px;
+  }
+
+  .section-formulaire {
+    padding: 19px;
+  }
+
+  .grille-formulaire {
+    gap: 18px;
+  }
+
+  .actions-formulaire {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .groupe-boutons {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .carte-itineraire {
+    height: 350px;
+  }
+}
+
+/* ============================================================
+   RESPONSIVE - MOBILES
+============================================================ */
+
+@media (max-width: 600px) {
+
+  .page-mission {
+    padding: 14px;
+    border-radius: 9px;
+  }
+
+  .entete-page {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .entete-page h2 {
+    font-size: 20px;
+  }
+
+  .btn-retour {
+    width: 100%;
+  }
+
+  .section-formulaire {
+    padding: 15px;
+  }
+
+  .titre-section {
+    gap: 10px;
+  }
+
+  .titre-section h3 {
+    font-size: 14px;
+  }
+
+  .grille-formulaire {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 17px;
+  }
+
+  .pied-tableau {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .btn-actualiser {
+    width: 100%;
+  }
+
+  .actions-formulaire {
+    gap: 14px;
+  }
+
+  .groupe-boutons {
+    flex-direction: column-reverse;
+  }
+
+  .btn-annuler,
+  .btn-enregistrer {
+    width: 100%;
+  }
+
+  .section-carte {
+    padding: 12px;
+  }
+
+  .entete-carte {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .legende-carte {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .resume-itineraire {
+    gap: 15px;
+    padding: 12px;
+  }
+
+  .indicateur-itineraire strong {
+    font-size: 16px;
+  }
+
+  .carte-itineraire {
+    height: 300px;
+    min-height: 260px;
+  }
+}
+/* ============================================================
+   SÉLECTION DU MODE DE TRANSPORT
+============================================================ */
+
+.selection-transport {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.btn-mode-transport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 145px;
+  padding: 12px 18px;
+  color: #c9c9d0;
+  background: #29292f;
+  border: 1px solid #414149;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.btn-mode-transport:hover {
+  background: #34343c;
+  border-color: #007acc;
+}
+
+.btn-mode-transport.active {
+  color: #ffffff;
+  background: rgba(0, 122, 204, 0.18);
+  border-color: #007acc;
+  box-shadow: 0 0 0 2px rgba(0, 122, 204, 0.12);
+}
+
+.btn-mode-transport span {
+  font-size: 20px;
+  line-height: 1;
+}
+
+/* ============================================================
+   CARTE ET ITINÉRAIRE
+============================================================ */
+
+.section-carte {
+  margin-top: 24px;
+  padding: 18px;
+  background: #202024;
+  border: 1px solid #393940;
+  border-radius: 9px;
+}
+
+.entete-carte {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 16px;
+}
+
+.entete-carte h4 {
+  margin: 0;
+  color: #f0f0f2;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.entete-carte p {
+  margin: 6px 0 0;
+  color: #9999a3;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.badge-carte {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  color: #a9d9fa;
+  background: rgba(0, 122, 204, 0.12);
+  border: 1px solid rgba(0, 122, 204, 0.3);
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.badge-carte-ok {
+  color: #9be4b9;
+  background: rgba(40, 160, 95, 0.11);
+  border-color: rgba(40, 160, 95, 0.35);
+}
+
+.legende-carte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: 14px;
+}
+
+.legende-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #bfc0c8;
+  font-size: 11px;
+}
+
+.pastille-legende {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.pastille-cabinet {
+  background: #168bd5;
+}
+
+.pastille-laboratoire {
+  background: #28a86b;
+}
+
+.trait-legende {
+  width: 20px;
+  height: 4px;
+  border-radius: 3px;
+  background: #168bd5;
+  display: inline-block;
+}
+
+.resume-itineraire {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 14px;
+  padding: 12px 15px;
+  background: #29292f;
+  border: 1px solid #414149;
+  border-radius: 8px;
+}
+
+.indicateur-itineraire {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.indicateur-label {
+  color: #92929c;
+  font-size: 10px;
+}
+
+.indicateur-itineraire strong {
+  color: #e9e9ed;
+  font-size: 16px;
+}
+
+.indicateur-separateur {
+  width: 1px;
+  height: 30px;
+  background: #484850;
+}
+
+.carte-itineraire {
+  width: 100%;
+  height: 390px;
+  min-height: 300px;
+  overflow: hidden;
+  border: 1px solid #414149;
+  border-radius: 8px;
+  background: #1e1e22;
+  z-index: 0;
+}
+
+.message-erreur-carte {
+  margin-top: 12px;
+  padding: 11px 13px;
+  color: #ffd18a;
+  background: rgba(210, 145, 35, 0.10);
+  border: 1px solid rgba(210, 145, 35, 0.3);
+  border-radius: 7px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.note-carte {
+  margin: 12px 0 0;
+  color: #92929c;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* ============================================================
+   MARQUEURS LEAFLET
+============================================================ */
+
+.marqueur-carte-conteneur {
+  background: transparent;
+  border: 0;
+}
+
+.marqueur-carte {
+  display: block;
+  width: 17px;
+  height: 17px;
+  border: 3px solid white;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.marqueur-cabinet {
+  background: #168bd5;
+}
+
+.marqueur-laboratoire {
+  background: #28a86b;
+}
+
+/* ============================================================
+   RESPONSIVE
+============================================================ */
+
+@media (max-width: 600px) {
+  .entete-carte {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .resume-itineraire {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .indicateur-separateur {
+    width: 100%;
+    height: 1px;
+  }
+
+  .carte-itineraire {
+    height: 320px;
+    min-height: 260px;
+  }
+
+  .selection-transport {
+    flex-direction: column;
+  }
+
+  .btn-mode-transport {
+    width: 100%;
+  }
+}

@@ -1,0 +1,674 @@
+
+<div class="cabinet-page">
+
+  <!-- EN-TÊTE -->
+  <header class="page-header">
+    <div class="header-content">
+      <div class="breadcrumb">
+        <span>Administration</span>
+        <span class="breadcrumb-separator">/</span>
+        <span>Cabinets médicaux</span>
+      </div>
+
+      <h1>Gestion des cabinets médicaux</h1>
+      <p>Gérez les cabinets et consultez les médecins et infirmiers associés.</p>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary"
+              (click)="chargerCabinets()">
+        Actualiser
+      </button>
+
+      <button type="button" class="btn btn-primary"
+              (click)="ouvrirFormulaire()">
+        + Nouveau cabinet
+      </button>
+    </div>
+  </header>
+
+  <!-- MESSAGES -->
+  <div class="message message-success" *ngIf="succes" role="status">
+    {{ succes }}
+  </div>
+
+  <div class="message message-error" *ngIf="erreur" role="alert">
+    {{ erreur }}
+  </div>
+
+  <!-- STATISTIQUES -->
+  <section class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-label">Total des cabinets</span>
+      <strong class="stat-value">{{ cabinets.length }}</strong>
+      <span class="stat-description">Cabinets enregistrés</span>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-label">Résultats affichés</span>
+      <strong class="stat-value">{{ cabinetsFiltres.length }}</strong>
+      <span class="stat-description">Résultats de la recherche</span>
+    </div>
+  </section>
+
+  <!-- LISTE DES CABINETS -->
+  <section class="content-card">
+    <div class="section-header">
+      <div>
+        <h2>Liste des cabinets</h2>
+        <p>Consultez, modifiez ou supprimez les cabinets médicaux.</p>
+      </div>
+
+      <span class="result-count">
+        {{ cabinetsFiltres.length }} résultat(s)
+      </span>
+    </div>
+
+    <!-- RECHERCHE -->
+    <div class="search-container">
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+
+        <input
+          type="text"
+          name="recherche"
+          [(ngModel)]="recherche"
+          (input)="filtrerCabinets()"
+          placeholder="Rechercher par identifiant, nom, adresse, ville ou localisation..."
+          aria-label="Rechercher un cabinet" />
+
+        <button *ngIf="recherche"
+                type="button"
+                class="clear-search"
+                (click)="annulerRecherche()"
+                aria-label="Effacer la recherche">
+          ×
+        </button>
+      </div>
+    </div>
+
+    <!-- CHARGEMENT -->
+    <div class="state-container" *ngIf="chargement">
+      <div class="loading-spinner"></div>
+      <p>Chargement des cabinets médicaux...</p>
+    </div>
+
+    <!-- TABLEAU -->
+    <div class="table-container"
+         *ngIf="!chargement && cabinetsFiltres.length > 0">
+
+      <table class="cabinet-table">
+        <thead>
+          <tr>
+            <th>Identifiant</th>
+            <th>Nom du cabinet</th>
+            <th>Adresse</th>
+            <th>Ville</th>
+            <th>Localisation</th>
+            <th>Coordonnées GPS</th>
+            <th>Téléphone</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let c of cabinetsFiltres">
+
+            <td>
+              <span class="cabinet-id">{{ c.id }}</span>
+            </td>
+
+            <td>
+              <div class="cabinet-name">
+                <span class="cabinet-avatar">
+                  {{ c.nom ? c.nom.charAt(0).toUpperCase() : 'C' }}
+                </span>
+                <strong>{{ c.nom }}</strong>
+              </div>
+            </td>
+
+            <td>{{ c.adresse || 'Non renseignée' }}</td>
+
+            <td>
+              <span class="city-badge">
+                {{ c.ville || 'Non renseignée' }}
+              </span>
+            </td>
+
+            <td class="localisation-cell">
+              {{ c.localisation || 'Non renseignée' }}
+            </td>
+
+            <td class="gps-cell">
+              <ng-container *ngIf="c.latitude != null && c.longitude != null; else gpsAbsent">
+                <span class="gps-value">
+                  Lat : {{ c.latitude }}
+                </span>
+                <span class="gps-value">
+                  Long : {{ c.longitude }}
+                </span>
+              </ng-container>
+
+              <ng-template #gpsAbsent>
+                <span class="gps-missing">Non renseignées</span>
+              </ng-template>
+            </td>
+
+            <td>{{ c.telephone || 'Non renseigné' }}</td>
+
+            <td>
+              <div class="actions">
+                <button type="button"
+                        class="btn-action btn-details"
+                        (click)="voirDetails(c)">
+                  Détails
+                </button>
+
+                <button type="button"
+                        class="btn-action btn-edit"
+                        (click)="modifierCabinet(c)">
+                  Modifier
+                </button>
+
+                <button type="button"
+                        class="btn-action btn-delete"
+                        (click)="supprimerCabinet(c)">
+                  Supprimer
+                </button>
+              </div>
+            </td>
+
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- LISTE VIDE -->
+    <div class="state-container empty-state"
+         *ngIf="!chargement && cabinetsFiltres.length === 0">
+
+      <div class="empty-icon" aria-hidden="true">⌕</div>
+
+      <h3>
+        {{ recherche ? 'Aucun résultat trouvé' : 'Aucun cabinet enregistré' }}
+      </h3>
+
+      <p *ngIf="recherche">
+        Essayez un autre terme de recherche.
+      </p>
+
+      <p *ngIf="!recherche">
+        Vous pouvez ajouter votre premier cabinet médical.
+      </p>
+
+      <button *ngIf="recherche"
+              type="button"
+              class="btn btn-secondary"
+              (click)="annulerRecherche()">
+        Effacer la recherche
+      </button>
+
+      <button *ngIf="!recherche"
+              type="button"
+              class="btn btn-primary"
+              (click)="ouvrirFormulaire()">
+        + Nouveau cabinet
+      </button>
+    </div>
+  </section>
+
+  <!-- FORMULAIRE D'AJOUT ET MODIFICATION -->
+  <div class="modal-overlay"
+       *ngIf="formulaireVisible"
+       (click)="fermerFormulaire()">
+
+    <section class="form-modal"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="form-title"
+             (click)="$event.stopPropagation()">
+
+      <header class="modal-header">
+        <div>
+          <h2 id="form-title">
+            {{ modeEdition ? 'Modifier le cabinet' : 'Nouveau cabinet médical' }}
+          </h2>
+
+          <p>
+            {{ modeEdition
+              ? 'Modifiez les informations du cabinet.'
+              : 'Renseignez les informations du nouveau cabinet.' }}
+          </p>
+        </div>
+
+        <button type="button"
+                class="modal-close"
+                (click)="fermerFormulaire()"
+                aria-label="Fermer">
+          ×
+        </button>
+      </header>
+
+      <form #cabinetForm="ngForm" (ngSubmit)="enregistrer()">
+
+        <div class="form-body">
+
+          <div class="form-group" *ngIf="modeEdition">
+            <label for="cabinet-id">Identifiant</label>
+
+            <input id="cabinet-id"
+                   type="text"
+                   name="id"
+                   [ngModel]="cabinet.id"
+                   readonly />
+          </div>
+
+          <div class="form-group">
+            <label for="cabinet-nom">Nom du cabinet <span>*</span></label>
+
+            <input id="cabinet-nom"
+                   type="text"
+                   name="nom"
+                   [(ngModel)]="cabinet.nom"
+                   placeholder="Ex. Cabinet Médical Al Amal"
+                   maxlength="150"
+                   required />
+          </div>
+
+          <div class="form-group">
+            <label for="cabinet-adresse">Adresse <span>*</span></label>
+
+            <input id="cabinet-adresse"
+                   type="text"
+                   name="adresse"
+                   [(ngModel)]="cabinet.adresse"
+                   placeholder="Adresse du cabinet"
+                   maxlength="255"
+                   required />
+          </div>
+
+          <div class="form-row">
+
+            <div class="form-group">
+              <label for="cabinet-ville">Ville <span>*</span></label>
+
+              <input id="cabinet-ville"
+                     type="text"
+                     name="ville"
+                     [(ngModel)]="cabinet.ville"
+                     placeholder="Ex. Casablanca"
+                     maxlength="100"
+                     required />
+            </div>
+
+            <div class="form-group">
+              <label for="cabinet-telephone">Téléphone</label>
+
+              <input id="cabinet-telephone"
+                     type="tel"
+                     name="telephone"
+                     [(ngModel)]="cabinet.telephone"
+                     placeholder="Numéro de téléphone"
+                     maxlength="30" />
+            </div>
+
+          </div>
+
+          <!-- LOCALISATION -->
+          <div class="form-group">
+            <label for="cabinet-localisation">Localisation complète</label>
+
+            <textarea
+              id="cabinet-localisation"
+              name="localisation"
+              [(ngModel)]="cabinet.localisation"
+              placeholder="Ex. 25 Avenue Hassan II, Casablanca, Maroc"
+              maxlength="500"
+              rows="3"></textarea>
+
+            <small>
+              Indiquez l'adresse complète pour faciliter la localisation
+              géographique du cabinet.
+            </small>
+          </div>
+
+          <!-- COORDONNEES GPS -->
+          <div class="gps-form-section">
+
+            <div class="gps-section-header">
+              <div>
+                <h3>Coordonnées GPS</h3>
+                <p>Position géographique exacte du cabinet médical.</p>
+              </div>
+
+              <span class="gps-badge">GPS</span>
+            </div>
+
+            <div class="form-row">
+
+              <div class="form-group">
+                <label for="cabinet-latitude">Latitude</label>
+
+                <input
+                  id="cabinet-latitude"
+                  type="number"
+                  name="latitude"
+                  [(ngModel)]="cabinet.latitude"
+                  placeholder="Ex. 33.6008376576354"
+                  step="any"
+                  min="-90"
+                  max="90" />
+
+                <small>
+                  Valeur comprise entre -90 et 90.
+                </small>
+              </div>
+
+              <div class="form-group">
+                <label for="cabinet-longitude">Longitude</label>
+
+                <input
+                  id="cabinet-longitude"
+                  type="number"
+                  name="longitude"
+                  [(ngModel)]="cabinet.longitude"
+                  placeholder="Ex. -7.640466726987921"
+                  step="any"
+                  min="-180"
+                  max="180" />
+
+                <small>
+                  Valeur comprise entre -180 et 180.
+                </small>
+              </div>
+
+            </div>
+
+            <p class="gps-help">
+              Ces coordonnées permettront de positionner le cabinet
+              sur une carte géographique.
+            </p>
+
+          </div>
+
+          <p class="required-note">
+            Les champs marqués d'un astérisque (*) sont obligatoires.
+          </p>
+
+        </div>
+
+        <footer class="modal-footer">
+
+          <button type="button"
+                  class="btn btn-secondary"
+                  [disabled]="enregistrement"
+                  (click)="fermerFormulaire()">
+            Annuler
+          </button>
+
+          <button type="submit"
+                  class="btn btn-primary"
+                  [disabled]="enregistrement || cabinetForm.invalid">
+            {{
+              enregistrement
+                ? 'Enregistrement...'
+                : (modeEdition ? 'Enregistrer les modifications' : 'Créer le cabinet')
+            }}
+          </button>
+
+        </footer>
+
+      </form>
+    </section>
+  </div>
+
+  <!-- FENETRE DES DETAILS -->
+  <div class="details-overlay"
+       *ngIf="detailsVisible"
+       (click)="fermerDetails()">
+
+    <section class="details-modal"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="details-title"
+             (click)="$event.stopPropagation()">
+
+      <header class="details-header">
+
+        <div>
+          <span class="details-eyebrow">FICHE DU CABINET</span>
+
+          <h2 id="details-title">
+            {{ cabinetDetails?.nom || 'Détails du cabinet' }}
+          </h2>
+
+          <p>
+            Identifiant :
+            <strong>{{ cabinetDetails?.id || '—' }}</strong>
+          </p>
+        </div>
+
+        <button type="button"
+                class="modal-close"
+                (click)="fermerDetails()"
+                aria-label="Fermer les détails">
+          ×
+        </button>
+
+      </header>
+
+      <div class="state-container" *ngIf="chargementDetails">
+        <div class="loading-spinner"></div>
+        <p>Chargement des détails...</p>
+      </div>
+
+      <div class="details-content"
+           *ngIf="!chargementDetails && cabinetDetails">
+
+        <!-- INFORMATIONS GENERALES -->
+        <section class="details-section">
+
+          <div class="details-section-heading">
+            <h3>Informations générales</h3>
+          </div>
+
+          <div class="details-info-grid">
+
+            <div class="detail-info-item">
+              <span class="detail-label">Nom du cabinet</span>
+              <strong>{{ cabinetDetails.nom || 'Non renseigné' }}</strong>
+            </div>
+
+            <div class="detail-info-item">
+              <span class="detail-label">Identifiant</span>
+              <strong>{{ cabinetDetails.id || 'Non renseigné' }}</strong>
+            </div>
+
+            <div class="detail-info-item">
+              <span class="detail-label">Adresse</span>
+              <strong>{{ cabinetDetails.adresse || 'Non renseignée' }}</strong>
+            </div>
+
+            <div class="detail-info-item">
+              <span class="detail-label">Ville</span>
+              <strong>{{ cabinetDetails.ville || 'Non renseignée' }}</strong>
+            </div>
+
+            <div class="detail-info-item">
+              <span class="detail-label">Téléphone</span>
+              <strong>{{ cabinetDetails.telephone || 'Non renseigné' }}</strong>
+            </div>
+
+            <div class="detail-info-item detail-localisation">
+              <span class="detail-label">Localisation complète</span>
+              <strong>
+                {{ cabinetDetails.localisation || 'Non renseignée' }}
+              </strong>
+            </div>
+
+          </div>
+
+        </section>
+
+        <!-- COORDONNEES GPS -->
+        <section class="details-section gps-details-section">
+
+          <div class="details-section-heading">
+            <h3>Coordonnées GPS</h3>
+            <span class="gps-badge">GPS</span>
+          </div>
+
+          <div class="gps-details-grid">
+
+            <div class="gps-detail-card">
+              <span class="gps-detail-label">Latitude</span>
+              <strong>
+                {{ cabinetDetails.latitude ?? 'Non renseignée' }}
+              </strong>
+            </div>
+
+            <div class="gps-detail-card">
+              <span class="gps-detail-label">Longitude</span>
+              <strong>
+                {{ cabinetDetails.longitude ?? 'Non renseignée' }}
+              </strong>
+            </div>
+
+          </div>
+
+        </section>
+
+        <!-- MEDECINS -->
+        <section class="details-section">
+
+          <div class="details-section-heading">
+            <div>
+              <h3>Médecins associés</h3>
+              <p>Les médecins affectés à ce cabinet.</p>
+            </div>
+
+            <span class="personnel-count">{{ medecinsDetails.length }}</span>
+          </div>
+
+          <div class="personnel-table-wrapper"
+               *ngIf="medecinsDetails.length > 0">
+
+            <table class="personnel-table">
+
+              <thead>
+                <tr>
+                  <th>Identifiant</th>
+                  <th>Nom complet</th>
+                  <th>Licence</th>
+                  <th>Spécialité</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr *ngFor="let medecin of medecinsDetails">
+
+                  <td>
+                    <span class="personnel-id">{{ medecin.id }}</span>
+                  </td>
+
+                  <td>
+                    <strong>{{ medecin.prenom }} {{ medecin.nom }}</strong>
+                  </td>
+
+                  <td>{{ medecin.numeroLicence || '—' }}</td>
+                  <td>{{ medecin.specialite || 'Non renseignée' }}</td>
+
+                </tr>
+              </tbody>
+
+            </table>
+          </div>
+
+          <div class="personnel-empty"
+               *ngIf="medecinsDetails.length === 0">
+            <strong>Aucun médecin associé</strong>
+            <p>Aucun médecin n'est associé à ce cabinet.</p>
+          </div>
+
+        </section>
+
+        <!-- INFIRMIERS -->
+        <section class="details-section">
+
+          <div class="details-section-heading">
+            <div>
+              <h3>Infirmiers associés</h3>
+              <p>Les infirmiers affectés à ce cabinet.</p>
+            </div>
+
+            <span class="personnel-count">{{ infirmiersDetails.length }}</span>
+          </div>
+
+          <div class="personnel-table-wrapper"
+               *ngIf="infirmiersDetails.length > 0">
+
+            <table class="personnel-table">
+
+              <thead>
+                <tr>
+                  <th>Identifiant</th>
+                  <th>Nom complet</th>
+                  <th>Matricule</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr *ngFor="let infirmier of infirmiersDetails">
+
+                  <td>
+                    <span class="personnel-id">{{ infirmier.id }}</span>
+                  </td>
+
+                  <td>
+                    <strong>{{ infirmier.prenom }} {{ infirmier.nom }}</strong>
+                  </td>
+
+                  <td>{{ infirmier.matricule || '—' }}</td>
+
+                </tr>
+              </tbody>
+
+            </table>
+          </div>
+
+          <div class="personnel-empty"
+               *ngIf="infirmiersDetails.length === 0">
+            <strong>Aucun infirmier associé</strong>
+            <p>Aucun infirmier n'est associé à ce cabinet.</p>
+          </div>
+
+        </section>
+
+      </div>
+
+      <div class="state-container"
+           *ngIf="!chargementDetails && !cabinetDetails">
+        <p>Les détails du cabinet ne sont pas disponibles.</p>
+      </div>
+
+      <footer class="details-footer">
+
+        <button type="button"
+                class="btn btn-secondary"
+                (click)="fermerDetails()">
+          Fermer
+        </button>
+
+        <button type="button"
+                class="btn btn-primary"
+                *ngIf="cabinetDetails"
+                (click)="modifierDepuisDetails()">
+          Modifier le cabinet
+        </button>
+
+      </footer>
+
+    </section>
+  </div>
+
+</div>

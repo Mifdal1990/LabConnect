@@ -1,0 +1,48 @@
+﻿# IDE
+.idea/
+**/.idea/
+.vscode/
+*.iml
+
+# Java / Maven
+**/target/
+**/*.class
+
+# Angular / Node
+**/node_modules/
+**/dist/
+**/.angular/
+
+# Uploads et logs
+**/uploads/
+**/logs/
+
+# Certificats et clés
+**/certs/
+**/ssl/
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.key
+**/*.pem
+**/*.crt
+**/*.cer
+
+# Configuration sensible
+**/.env
+**/.env.*
+**/application-local.properties
+**/application-prod.properties
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Configuration locale confidentielle
+**/application.properties
+
+# Exclure les README
+**/README.md
+
+# Exclure les fichiers README
+**/README.md

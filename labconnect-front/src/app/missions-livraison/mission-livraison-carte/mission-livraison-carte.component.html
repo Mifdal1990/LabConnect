@@ -1,0 +1,239 @@
+
+<div class="page-carte">
+
+  <!-- EN-TÊTE -->
+  <div class="entete-page">
+    <div>
+      <div class="surtitre">GESTION DES LIVRAISONS</div>
+      <h1>Carte des échantillons prélevés</h1>
+      <p>
+        Visualisation des cabinets médicaux, des laboratoires
+        et des itinéraires de livraison.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="btn-actualiser"
+      (click)="actualiser()"
+      [disabled]="chargement">
+      <span class="symbole-actualiser">↻</span>
+      Actualiser
+    </button>
+  </div>
+
+  <!-- ERREUR -->
+  <div class="message-erreur" *ngIf="erreur">
+    <strong>Erreur :</strong> {{ erreur }}
+  </div>
+
+  <!-- INDICATEURS -->
+  <div class="indicateurs">
+
+    <div class="indicateur">
+      <div class="indicateur-icone bleu">E</div>
+      <div>
+        <span class="indicateur-label">Échantillons prélevés</span>
+        <strong>{{ nombreEchantillons }}</strong>
+      </div>
+    </div>
+
+    <div class="indicateur">
+      <div class="indicateur-icone vert">GPS</div>
+      <div>
+        <span class="indicateur-label">Avec GPS complet</span>
+        <strong>{{ nombreAvecGPS }}</strong>
+      </div>
+    </div>
+
+    <div class="indicateur">
+      <div class="indicateur-icone orange">!</div>
+      <div>
+        <span class="indicateur-label">GPS manquant</span>
+        <strong>{{ nombreSansGPS }}</strong>
+      </div>
+    </div>
+
+    <div class="indicateur">
+      <div class="indicateur-icone violet">R</div>
+      <div>
+        <span class="indicateur-label">Itinéraires calculés</span>
+        <strong>{{ nombreItineraires }}</strong>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CARTE -->
+  <section class="section-carte">
+
+    <div class="section-entete">
+      <div>
+        <h2>Carte des livraisons</h2>
+        <p>Localisation des établissements et trajets routiers.</p>
+      </div>
+
+      <span class="badge-chargement" *ngIf="chargementCarte">
+        Calcul des itinéraires...
+      </span>
+    </div>
+
+    <div class="legende">
+      <div class="legende-element">
+        <span class="point-legende cabinet"></span>
+        Cabinet médical
+      </div>
+
+      <div class="legende-element">
+        <span class="point-legende laboratoire"></span>
+        Laboratoire
+      </div>
+
+      <div class="legende-element">
+        <span class="ligne-legende"></span>
+        Itinéraire routier
+      </div>
+    </div>
+
+    <div #carteContainer class="carte-container"></div>
+
+    <div class="message-vide" *ngIf="!chargement && nombreAvecGPS === 0">
+      <strong>Aucun itinéraire disponible</strong>
+      <p>
+        Aucun échantillon prélevé ne possède actuellement
+        les coordonnées GPS complètes du cabinet et du laboratoire.
+      </p>
+    </div>
+
+    <div class="avertissement-route" *ngIf="nombreItinerairesEnErreur > 0">
+      {{ nombreItinerairesEnErreur }} itinéraire(s) n'ont pas pu être calculés.
+      Vérifiez les coordonnées GPS ou la disponibilité du service routier.
+    </div>
+
+    <div class="information-carte">
+      <span>
+        Les trajets sont calculés avec OSRM et OpenStreetMap.
+        La durée affichée est une estimation routière.
+      </span>
+    </div>
+
+  </section>
+
+  <!-- TABLEAU DES ECHANTILLONS -->
+  <section class="section-tableau">
+
+    <div class="section-entete tableau-entete">
+      <div>
+        <h2>Liste des échantillons prélevés</h2>
+        <p>
+          Tous les échantillons au statut PRELEVE,
+          qu'ils soient affectés ou non à une mission.
+        </p>
+      </div>
+
+      <span class="compteur-tableau">
+        {{ nombreEchantillons }} résultat(s)
+      </span>
+    </div>
+
+    <div class="chargement-tableau" *ngIf="chargement">
+      Chargement des échantillons...
+    </div>
+
+    <div class="tableau-vide"
+         *ngIf="!chargement && nombreEchantillons === 0 && !erreur">
+      Aucun échantillon avec le statut PRELEVE.
+    </div>
+
+    <div class="tableau-wrapper"
+         *ngIf="!chargement && nombreEchantillons > 0">
+
+      <table>
+        <thead>
+          <tr>
+            <th>ÉCHANTILLON</th>
+            <th>CODE QR</th>
+            <th>CABINET MÉDICAL</th>
+            <th>LABORATOIRE</th>
+            <th>GPS</th>
+            <th>MISSION</th>
+            <th>LOCALISATION</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let e of echantillons">
+
+            <td>
+              <strong>{{ e.id }}</strong>
+            </td>
+
+            <td>
+              {{ e.codeBarreQR || 'Non renseigné' }}
+            </td>
+
+            <td>
+              <div class="cellule-etablissement">
+                <strong>{{ obtenirCabinet(e) }}</strong>
+                <small>{{ obtenirAdresseCabinet(e) }}</small>
+              </div>
+            </td>
+
+            <td>
+              <div class="cellule-etablissement">
+                <strong>{{ obtenirLaboratoire(e) }}</strong>
+                <small>{{ obtenirAdresseLaboratoire(e) }}</small>
+              </div>
+            </td>
+
+            <td>
+              <span
+                class="badge-statut gps-ok"
+                *ngIf="possedeGPS(e)">
+                Disponible
+              </span>
+
+              <span
+                class="badge-statut gps-manquant"
+                *ngIf="!possedeGPS(e)">
+                GPS manquant
+              </span>
+            </td>
+
+            <td>
+              <span
+                class="badge-statut mission-affectee"
+                *ngIf="estDejaAffecte(e)">
+                {{ identifierMission(e) }}
+              </span>
+
+              <span
+                class="badge-statut mission-libre"
+                *ngIf="!estDejaAffecte(e)">
+                Non affecté
+              </span>
+            </td>
+
+            <td>
+              <button
+                type="button"
+                class="btn-position"
+                [disabled]="!possedeGPS(e)"
+                (click)="ouvrirPosition(e)">
+                Voir sur la carte
+              </button>
+            </td>
+
+          </tr>
+        </tbody>
+      </table>
+
+    </div>
+
+    <div class="pied-tableau" *ngIf="derniereActualisation">
+      Dernière actualisation : {{ derniereActualisation }}
+    </div>
+
+  </section>
+
+</div>

@@ -1,0 +1,725 @@
+
+<div class="laboratoires-page">
+
+  <!-- EN-TETE -->
+
+  <header class="page-header">
+    <div>
+      <div class="breadcrumb">Administration / Laboratoires</div>
+      <h1>Gestion des laboratoires</h1>
+      <p>
+        Gestion des établissements, coordonnées GPS et analyses proposées.
+      </p>
+    </div>
+
+    <button class="btn-primary" (click)="ouvrirAjout()">
+      <span>+</span> Nouveau laboratoire
+    </button>
+  </header>
+
+  <!-- MESSAGES -->
+
+  <div *ngIf="messageSucces" class="alert success">
+    {{ messageSucces }}
+  </div>
+
+  <div *ngIf="messageErreur && !modalOuvert" class="alert error">
+    {{ messageErreur }}
+  </div>
+
+  <!-- STATISTIQUES -->
+
+  <section class="stats">
+
+    <div class="stat-card">
+      <div class="stat-icon blue">L</div>
+      <div>
+        <span>Total laboratoires</span>
+        <strong>{{ laboratoires.length }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon green">A</div>
+      <div>
+        <span>Laboratoires actifs</span>
+        <strong>{{ nombreActifs }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon red">I</div>
+      <div>
+        <span>Laboratoires inactifs</span>
+        <strong>{{ nombreInactifs }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon purple">GPS</div>
+      <div>
+        <span>Avec coordonnées GPS</span>
+        <strong>{{ nombreAvecCoordonnees }}</strong>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- LISTE -->
+
+  <section class="content-card">
+
+    <div class="content-heading">
+      <div>
+        <h2>Liste des laboratoires</h2>
+        <p>Consultez et gérez les établissements enregistrés.</p>
+      </div>
+
+      <span class="result-count">
+        {{ laboratoiresFiltres.length }} résultat(s)
+      </span>
+    </div>
+
+    <div class="toolbar">
+
+      <div class="search-box">
+        <input
+          type="text"
+          [(ngModel)]="recherche"
+          placeholder="Rechercher un laboratoire, une ville, une adresse..."
+        >
+      </div>
+
+      <select [(ngModel)]="filtreStatut">
+        <option value="TOUS">Tous les statuts</option>
+        <option value="ACTIF">Laboratoires actifs</option>
+        <option value="INACTIF">Laboratoires inactifs</option>
+      </select>
+
+      <button class="btn-refresh" (click)="chargerLaboratoires()">
+        Actualiser
+      </button>
+
+    </div>
+
+    <div *ngIf="chargement" class="empty">
+      Chargement des laboratoires...
+    </div>
+
+    <div
+      *ngIf="!chargement && laboratoiresFiltres.length === 0"
+      class="empty"
+    >
+      Aucun laboratoire trouvé.
+    </div>
+
+    <div
+      class="table-wrapper"
+      *ngIf="!chargement && laboratoiresFiltres.length > 0"
+    >
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>Identifiant</th>
+            <th>Laboratoire</th>
+            <th>Ville</th>
+            <th>Localisation</th>
+            <th>Coordonnées GPS</th>
+            <th>Contact</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let laboratoire of laboratoiresFiltres">
+
+            <td>
+              <span class="id-cell">{{ laboratoire.id }}</span>
+            </td>
+
+            <td class="laboratoire-cell">
+              <strong>{{ laboratoire.nom }}</strong>
+              <small>{{ laboratoire.agrement || 'Agrément non renseigné' }}</small>
+            </td>
+
+            <td>{{ laboratoire.ville || '—' }}</td>
+
+            <td class="localisation-cell">
+              {{ laboratoire.localisation || laboratoire.adresse || 'Non renseignée' }}
+            </td>
+
+            <td>
+              <ng-container
+                *ngIf="laboratoire.latitude != null && laboratoire.longitude != null; else noGps"
+              >
+                <span class="gps-coordinates">
+                  {{ laboratoire.latitude | number:'1.4-6' }},
+                  {{ laboratoire.longitude | number:'1.4-6' }}
+                </span>
+
+                <button
+                  type="button"
+                  class="map-link"
+                  (click)="ouvrirGoogleMaps(laboratoire)"
+                >
+                  Voir sur la carte
+                </button>
+              </ng-container>
+
+              <ng-template #noGps>
+                <span class="muted">Non renseignées</span>
+              </ng-template>
+            </td>
+
+            <td class="contact-cell">
+              <span>{{ laboratoire.telephone || '—' }}</span>
+              <small>{{ laboratoire.email || '—' }}</small>
+            </td>
+
+            <td>
+              <span
+                class="status"
+                [class.active]="laboratoire.actif"
+                [class.inactive]="!laboratoire.actif"
+              >
+                {{ laboratoire.actif ? 'Actif' : 'Inactif' }}
+              </span>
+            </td>
+
+            <td>
+              <div class="actions">
+
+                <button
+                  class="action details"
+                  (click)="afficherDetails(laboratoire)"
+                >
+                  Détails
+                </button>
+
+                <button
+                  class="action edit"
+                  (click)="ouvrirModification(laboratoire)"
+                >
+                  Modifier
+                </button>
+
+                <button
+                  class="action toggle"
+                  (click)="changerStatut(laboratoire)"
+                >
+                  {{ laboratoire.actif ? 'Désactiver' : 'Activer' }}
+                </button>
+
+                <button
+                  class="action delete"
+                  (click)="supprimer(laboratoire)"
+                >
+                  Supprimer
+                </button>
+
+              </div>
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </section>
+
+  <!-- MODAL AJOUT / MODIFICATION -->
+
+  <div class="modal-backdrop" *ngIf="modalOuvert">
+
+    <div class="modal">
+
+      <div class="modal-header">
+        <div>
+          <h2>
+            {{ modeModification ? 'Modifier le laboratoire' : 'Nouveau laboratoire' }}
+          </h2>
+          <p>
+            Informations générales, coordonnées et analyses proposées.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close"
+          (click)="fermerModal()"
+          [disabled]="sauvegardeEnCours"
+        >
+          ×
+        </button>
+      </div>
+
+      <form (ngSubmit)="enregistrer()">
+
+        <div *ngIf="messageErreur" class="alert error">
+          {{ messageErreur }}
+        </div>
+
+        <!-- INFORMATIONS GENERALES -->
+
+        <h3 class="section-title">Informations générales</h3>
+
+        <div class="form-grid">
+
+          <div class="form-group full">
+            <label>Nom du laboratoire *</label>
+            <input
+              type="text"
+              name="nom"
+              [(ngModel)]="formulaire.nom"
+              required
+              maxlength="150"
+              placeholder="Ex. Laboratoire Almaz"
+            >
+          </div>
+
+          <div class="form-group">
+            <label>Ville</label>
+            <input
+              type="text"
+              name="ville"
+              [(ngModel)]="formulaire.ville"
+              placeholder="Casablanca"
+            >
+          </div>
+
+          <div class="form-group">
+            <label>Téléphone</label>
+            <input
+              type="text"
+              name="telephone"
+              [(ngModel)]="formulaire.telephone"
+              placeholder="+212522000000"
+            >
+          </div>
+
+          <div class="form-group full">
+            <label>Adresse</label>
+            <input
+              type="text"
+              name="adresse"
+              [(ngModel)]="formulaire.adresse"
+              maxlength="255"
+              placeholder="Adresse du laboratoire"
+            >
+          </div>
+
+          <div class="form-group full">
+            <label>Localisation complète</label>
+            <textarea
+              name="localisation"
+              [(ngModel)]="formulaire.localisation"
+              rows="2"
+              maxlength="500"
+              placeholder="Adresse complète, quartier, ville et pays..."
+            ></textarea>
+          </div>
+
+          <div class="form-group full">
+            <label>Email</label>
+            <input
+              type="email"
+              name="email"
+              [(ngModel)]="formulaire.email"
+              maxlength="150"
+              placeholder="contact@laboratoire.ma"
+            >
+          </div>
+
+          <div class="form-group full">
+            <label>Numéro d'agrément</label>
+            <input
+              type="text"
+              name="agrement"
+              [(ngModel)]="formulaire.agrement"
+              maxlength="100"
+              placeholder="AGR-001"
+            >
+          </div>
+
+        </div>
+
+        <!-- LOCALISATION GPS -->
+
+        <div class="gps-section">
+
+          <div class="gps-heading">
+            <div>
+              <h3 class="section-title">Localisation géographique</h3>
+              <p class="types-description">
+                Coordonnées GPS permettant de situer le laboratoire sur la carte.
+              </p>
+            </div>
+            <span class="gps-badge">GPS</span>
+          </div>
+
+          <div class="form-grid">
+
+            <div class="form-group">
+              <label>Latitude</label>
+              <input
+                type="number"
+                name="latitude"
+                [(ngModel)]="formulaire.latitude"
+                step="any"
+                min="-90"
+                max="90"
+                placeholder="33.593637"
+              >
+            </div>
+
+            <div class="form-group">
+              <label>Longitude</label>
+              <input
+                type="number"
+                name="longitude"
+                [(ngModel)]="formulaire.longitude"
+                step="any"
+                min="-180"
+                max="180"
+                placeholder="-7.616164"
+              >
+            </div>
+
+          </div>
+
+          <p class="field-help">
+            Les deux coordonnées sont facultatives, mais doivent être renseignées ensemble.
+          </p>
+
+        </div>
+
+        <!-- STATUT -->
+
+        <div class="form-group status-form" *ngIf="modeModification">
+          <label class="checkbox-label">
+            <input
+              type="checkbox"
+              name="actif"
+              [(ngModel)]="formulaire.actif"
+            >
+            Laboratoire actif
+          </label>
+        </div>
+
+        <!-- TYPES D'ANALYSES -->
+
+        <div class="types-section">
+
+          <div class="types-header">
+            <div>
+              <h3 class="section-title">Analyses proposées</h3>
+              <p class="types-description">
+                Sélectionnez les analyses que ce laboratoire peut réaliser.
+              </p>
+            </div>
+
+            <span class="selection-count">
+              {{ nombreTypesSelectionnes }} sélectionnée(s)
+            </span>
+          </div>
+
+          <div *ngIf="chargementTypesTests" class="empty">
+            Chargement des types d'analyses...
+          </div>
+
+          <div *ngIf="chargementAssociations" class="empty">
+            Récupération des analyses déjà associées...
+          </div>
+
+          <div
+            *ngIf="!chargementTypesTests && !chargementAssociations && typesTests.length === 0"
+            class="empty"
+          >
+            Aucun type d'analyse disponible.
+          </div>
+
+          <div class="types-toolbar" *ngIf="typesTests.length > 0">
+
+            <button
+              type="button"
+              class="btn-select"
+              (click)="toutSelectionner()"
+              [disabled]="chargementAssociations || sauvegardeEnCours"
+            >
+              Tout sélectionner
+            </button>
+
+            <button
+              type="button"
+              class="btn-unselect"
+              (click)="toutDeselectionner()"
+              [disabled]="chargementAssociations || sauvegardeEnCours"
+            >
+              Tout désélectionner
+            </button>
+
+          </div>
+
+          <div class="types-grid" *ngIf="typesTests.length > 0">
+
+            <label
+              class="type-item"
+              *ngFor="let type of typesTests"
+              [class.selected]="estTypeSelectionne(type.id)"
+            >
+
+              <input
+                type="checkbox"
+                [checked]="estTypeSelectionne(type.id)"
+                (change)="basculerTypeTest(type.id, $any($event.target).checked)"
+                [disabled]="chargementAssociations || sauvegardeEnCours"
+              >
+
+              <span class="type-info">
+                <strong>{{ type.intitule }}</strong>
+                <small>{{ type.code }}</small>
+                <small *ngIf="type.description">
+                  {{ type.description }}
+                </small>
+              </span>
+
+            </label>
+
+          </div>
+
+        </div>
+
+        <!-- ACTIONS -->
+
+        <div class="modal-actions">
+
+          <button
+            type="button"
+            class="btn-cancel"
+            (click)="fermerModal()"
+            [disabled]="sauvegardeEnCours"
+          >
+            Annuler
+          </button>
+
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="sauvegardeEnCours || chargementTypesTests || chargementAssociations"
+          >
+            {{
+              sauvegardeEnCours
+                ? 'Enregistrement...'
+                : (modeModification
+                    ? 'Enregistrer les modifications'
+                    : 'Créer le laboratoire')
+            }}
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+  <!-- MODAL DETAILS -->
+
+  <div
+    class="modal-backdrop details-backdrop"
+    *ngIf="modalDetailsOuvert"
+  >
+
+    <div class="modal details-modal">
+
+      <div class="modal-header">
+
+        <div>
+          <h2>Détails du laboratoire</h2>
+          <p>Informations et analyses proposées par cet établissement.</p>
+        </div>
+
+        <button
+          type="button"
+          class="close"
+          (click)="fermerDetails()"
+        >
+          ×
+        </button>
+
+      </div>
+
+      <div *ngIf="laboratoireDetails" class="details-content">
+
+        <div class="details-identity">
+
+          <div>
+            <span class="details-label">Nom du laboratoire</span>
+            <h3>{{ laboratoireDetails.nom }}</h3>
+            <span class="id-cell">{{ laboratoireDetails.id }}</span>
+          </div>
+
+          <span
+            class="status"
+            [class.active]="laboratoireDetails.actif"
+            [class.inactive]="!laboratoireDetails.actif"
+          >
+            {{ laboratoireDetails.actif ? 'Actif' : 'Inactif' }}
+          </span>
+
+        </div>
+
+        <h3 class="section-title">Informations de l'établissement</h3>
+
+        <div class="details-grid">
+
+          <div class="detail-field">
+            <span>Ville</span>
+            <strong>{{ laboratoireDetails.ville || 'Non renseignée' }}</strong>
+          </div>
+
+          <div class="detail-field">
+            <span>Téléphone</span>
+            <strong>{{ laboratoireDetails.telephone || 'Non renseigné' }}</strong>
+          </div>
+
+          <div class="detail-field">
+            <span>Email</span>
+            <strong>{{ laboratoireDetails.email || 'Non renseigné' }}</strong>
+          </div>
+
+          <div class="detail-field">
+            <span>Numéro d'agrément</span>
+            <strong>{{ laboratoireDetails.agrement || 'Non renseigné' }}</strong>
+          </div>
+
+          <div class="detail-field full">
+            <span>Adresse</span>
+            <strong>{{ laboratoireDetails.adresse || 'Non renseignée' }}</strong>
+          </div>
+
+          <div class="detail-field full">
+            <span>Localisation complète</span>
+            <strong>{{ laboratoireDetails.localisation || 'Non renseignée' }}</strong>
+          </div>
+
+        </div>
+
+        <!-- GPS DETAILS -->
+
+        <div class="details-gps">
+
+          <h3 class="section-title">Localisation GPS</h3>
+
+          <ng-container
+            *ngIf="laboratoireDetails.latitude != null && laboratoireDetails.longitude != null; else gpsAbsent"
+          >
+
+            <div class="coordinates-box">
+
+              <div>
+                <span>Latitude</span>
+                <strong>{{ laboratoireDetails.latitude }}</strong>
+              </div>
+
+              <div>
+                <span>Longitude</span>
+                <strong>{{ laboratoireDetails.longitude }}</strong>
+              </div>
+
+            </div>
+
+            <button
+              type="button"
+              class="btn-map"
+              (click)="ouvrirGoogleMaps(laboratoireDetails)"
+            >
+              Voir la position sur Google Maps
+            </button>
+
+          </ng-container>
+
+          <ng-template #gpsAbsent>
+            <p class="empty">
+              Les coordonnées GPS ne sont pas renseignées.
+            </p>
+          </ng-template>
+
+        </div>
+
+        <!-- ANALYSES -->
+
+        <div class="details-types">
+
+          <div class="details-types-header">
+            <h3>Analyses proposées</h3>
+
+            <span class="selection-count">
+              {{ typesTestsDetails.length }} analyse(s)
+            </span>
+          </div>
+
+          <div *ngIf="chargementDetails" class="empty">
+            Chargement des analyses...
+          </div>
+
+          <div
+            *ngIf="!chargementDetails && typesTestsDetails.length === 0"
+            class="empty"
+          >
+            Aucune analyse associée à ce laboratoire.
+          </div>
+
+          <div
+            class="details-types-list"
+            *ngIf="!chargementDetails && typesTestsDetails.length > 0"
+          >
+
+            <div
+              class="details-type-item"
+              *ngFor="let type of typesTestsDetails"
+            >
+
+              <div>
+                <strong>{{ type.intitule }}</strong>
+                <small>{{ type.code }}</small>
+                <small *ngIf="type.description">
+                  {{ type.description }}
+                </small>
+              </div>
+
+              <span *ngIf="type.delaiExecutionHeures !== undefined">
+                {{ type.delaiExecutionHeures }} h
+              </span>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="btn-cancel"
+          (click)="fermerDetails()"
+        >
+          Fermer
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

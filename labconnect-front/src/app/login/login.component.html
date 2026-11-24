@@ -1,0 +1,102 @@
+
+<div class="login-page">
+  <div class="login-decoration">
+    <div class="decoration-cercle cercle-un"></div>
+    <div class="decoration-cercle cercle-deux"></div>
+
+    <div class="presentation">
+      <div class="logo-medical">+</div>
+      <h1>LabConnect</h1>
+      <p>Gestion de laboratoire médical</p>
+
+      <div class="presentation-separateur"></div>
+
+      <h2>La santé connectée,<br>la gestion simplifiée.</h2>
+
+      <p class="presentation-description">
+        Une plateforme centralisée pour gérer les patients,
+        les analyses médicales et les activités du laboratoire.
+      </p>
+    </div>
+  </div>
+
+  <div class="login-zone">
+    <div class="login-card">
+
+      <div class="login-entete">
+        <span class="login-surtitre">ESPACE SÉCURISÉ</span>
+        <h2>Connexion</h2>
+        <p>Connectez-vous pour accéder à votre espace.</p>
+      </div>
+
+      <form (ngSubmit)="seConnecter()" #formLogin="ngForm">
+
+        <div class="champ">
+          <label for="identifiant">Identifiant</label>
+
+          <div class="champ-input">
+            <span class="champ-symbole">ID</span>
+
+            <input
+              id="identifiant"
+              name="id"
+              type="text"
+              [(ngModel)]="id"
+              placeholder="Saisissez votre identifiant"
+              autocomplete="username"
+              required
+              [disabled]="chargement">
+          </div>
+        </div>
+
+        <div class="champ">
+          <label for="motDePasse">Mot de passe</label>
+
+          <div class="champ-input">
+            <span class="champ-symbole">●</span>
+
+            <input
+              id="motDePasse"
+              name="motDePasse"
+              [type]="afficherMotDePasse ? 'text' : 'password'"
+              [(ngModel)]="motDePasse"
+              placeholder="Saisissez votre mot de passe"
+              autocomplete="current-password"
+              required
+              [disabled]="chargement">
+
+            <button
+              class="bouton-voir"
+              type="button"
+              (click)="basculerMotDePasse()"
+              [attr.aria-label]="afficherMotDePasse
+                ? 'Masquer le mot de passe'
+                : 'Afficher le mot de passe'">
+              {{ afficherMotDePasse ? 'Masquer' : 'Afficher' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="message-erreur" *ngIf="erreur" role="alert">
+          {{ erreur }}
+        </div>
+
+        <button
+          class="bouton-connexion"
+          type="submit"
+          [disabled]="chargement || !formLogin.valid">
+
+          <span *ngIf="!chargement">Se connecter</span>
+          <span *ngIf="chargement">Connexion en cours...</span>
+        </button>
+
+      </form>
+
+      <div class="login-pied">
+        <span class="indicateur-securite"></span>
+        Connexion sécurisée à LabConnect
+      </div>
+
+    </div>
+  </div>
+</div>

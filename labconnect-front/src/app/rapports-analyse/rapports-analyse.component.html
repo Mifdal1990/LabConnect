@@ -1,0 +1,329 @@
+<section class="page">
+
+  <header class="page-header">
+    <div>
+      <div class="breadcrumb">Laboratoire / Analyses / Rapports</div>
+      <h1>Gestion des rapports d'analyse</h1>
+      <p>Création, suivi, validation et archivage des rapports médicaux.</p>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn-secondary"
+        (click)="chargerRapports()"
+        [disabled]="chargement || suppressionEnCours">
+        {{ chargement ? 'Chargement...' : 'Actualiser' }}
+      </button>
+
+      <button type="button" class="btn-primary"
+        (click)="ouvrirCreation()"
+        [disabled]="enregistrement || suppressionEnCours">
+        + Nouveau rapport
+      </button>
+    </div>
+  </header>
+
+  <div *ngIf="message" class="message succes">{{ message }}</div>
+  <div *ngIf="erreur" class="message erreur">{{ erreur }}</div>
+
+  <section class="stats">
+    <article class="stat-card">
+      <span>Total des rapports</span>
+      <strong>{{ rapports.length }}</strong>
+      <small>Rapports enregistrés</small>
+    </article>
+
+    <article class="stat-card">
+      <span>Brouillons</span>
+      <strong>{{ nombreBrouillons }}</strong>
+      <small>En attente de démarrage</small>
+    </article>
+
+    <article class="stat-card">
+      <span>En cours</span>
+      <strong>{{ nombreEnCours }}</strong>
+      <small>Analyses en traitement</small>
+    </article>
+
+    <article class="stat-card">
+      <span>Terminés ou validés</span>
+      <strong>{{ nombreTermines }}</strong>
+      <small>Rapports finalisés</small>
+    </article>
+  </section>
+
+  <!-- FORMULAIRE -->
+  <section class="form-card" *ngIf="formulaireVisible">
+
+    <header class="form-header">
+      <div>
+        <h2>{{ modeModification ? 'Modifier le rapport' : 'Nouveau rapport' }}</h2>
+        <p>
+          {{ modeModification
+            ? 'Modifiez les informations du rapport.'
+            : 'Sélectionnez un résultat pour créer le rapport associé.' }}
+        </p>
+      </div>
+
+      <button type="button" class="btn-close"
+        (click)="fermerFormulaire()"
+        [disabled]="enregistrement">×</button>
+    </header>
+
+    <form #rapportForm="ngForm" (ngSubmit)="enregistrer()">
+
+      <div class="form-grid">
+
+        <div class="form-group" *ngIf="modeModification">
+          <label for="rapportId">Identifiant du rapport</label>
+          <input id="rapportId" name="rapportId"
+            [ngModel]="formulaire.id" readonly>
+        </div>
+
+        <div class="form-group" *ngIf="!modeModification">
+          <label for="resultatId">Résultat sans rapport *</label>
+
+          <div class="recherche-resultat-box">
+            <button
+              type="button"
+              class="btn-prefix-res"
+              (click)="appliquerPrefixeRes()"
+              [disabled]="chargementResultats || enregistrement"
+              title="Ajouter RES-"
+            >
+              RES-
+            </button>
+
+            <div class="input-recherche-wrap">
+              <input
+                id="rechercheResultatInput"
+                type="text"
+                name="rechercheResultat"
+                placeholder="001, 1 ou RES-001..."
+                [(ngModel)]="rechercheResultat"
+                [disabled]="chargementResultats || enregistrement"
+              />
+              <button
+                *ngIf="rechercheResultat"
+                type="button"
+                class="btn-clear-search"
+                (click)="effacerRechercheResultat()"
+                title="Effacer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <button
+              *ngIf="rechercheResultat && resultatsFiltres.length > 0"
+              type="button"
+              class="btn-ok-res"
+              (click)="selectionnerPremierResultatFiltre()"
+              [disabled]="chargementResultats || enregistrement"
+              title="Choisir le 1er résultat trouvé"
+            >
+              OK
+            </button>
+          </div>
+
+          <small class="field-hint">
+            {{ resultatsFiltres.length }} / {{ resultatsDisponibles.length }} résultat(s)
+          </small>
+
+          <select id="resultatId"
+            name="resultatId"
+            [(ngModel)]="formulaire.resultatId"
+            (ngModelChange)="selectionnerResultat()"
+            required
+            [disabled]="chargementResultats || enregistrement">
+
+            <option value="">
+              {{
+                chargementResultats
+                  ? 'Chargement des résultats...'
+                  : (resultatsFiltres.length > 0
+                      ? '-- Sélectionner un résultat --'
+                      : 'Aucun résultat trouvé')
+              }}
+            </option>
+
+            <option *ngFor="let resultat of resultatsFiltres"
+              [value]="resultat.id">
+              {{ libelleResultat(resultat) }}
+            </option>
+          </select>
+
+          <small *ngIf="!chargementResultats && resultatsDisponibles.length === 0"
+            class="field-hint">
+            Aucun résultat disponible sans rapport.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="demandeId">Demande associée</label>
+          <input id="demandeId" name="demandeId"
+            [ngModel]="formulaire.demandeId"
+            readonly
+            placeholder="Sélectionnez un résultat">
+        </div>
+
+        <div class="form-group full-width">
+          <label for="conclusion">Conclusion *</label>
+          <textarea id="conclusion" name="conclusion"
+            [(ngModel)]="formulaire.conclusion"
+            required maxlength="5000" rows="4"
+            placeholder="Saisissez la conclusion médicale..."
+            [disabled]="enregistrement"></textarea>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="commentaire">Commentaire complémentaire</label>
+          <textarea id="commentaire" name="commentaire"
+            [(ngModel)]="formulaire.commentaire"
+            maxlength="5000" rows="3"
+            placeholder="Commentaire facultatif..."
+            [disabled]="enregistrement"></textarea>
+        </div>
+
+      </div>
+
+      <section class="selected-results"
+        *ngIf="resultatsDuRapport.length > 0">
+
+        <h3>Résultats associés</h3>
+
+        <div class="resultat-item"
+          *ngFor="let resultat of resultatsDuRapport">
+
+          <div>
+            <strong>{{ libelleResultat(resultat) }}</strong>
+            <p>{{ resultat.interpretation || 'Aucune interprétation renseignée' }}</p>
+          </div>
+
+          <span class="anormal-badge" *ngIf="resultat.anormal === true">
+            Anormal
+          </span>
+        </div>
+      </section>
+
+      <footer class="form-actions">
+        <button type="button" class="btn-secondary"
+          (click)="fermerFormulaire()"
+          [disabled]="enregistrement">
+          Annuler
+        </button>
+
+        <button type="submit" class="btn-primary"
+          [disabled]="enregistrement || !rapportForm.valid ||
+          (!modeModification && !formulaire.resultatId)">
+          {{ enregistrement ? 'Enregistrement...' :
+            modeModification ? 'Enregistrer les modifications' : 'Créer le rapport' }}
+        </button>
+      </footer>
+
+    </form>
+  </section>
+
+  <!-- TABLEAU -->
+  <section class="table-card">
+
+    <header class="table-header">
+      <div>
+        <h2>Liste des rapports</h2>
+        <p>Consultez et gérez les rapports d'analyse enregistrés.</p>
+      </div>
+      <span class="count-badge">{{ rapports.length }} rapport(s)</span>
+    </header>
+
+    <div class="loading-state" *ngIf="chargement">
+      Chargement des rapports...
+    </div>
+
+    <div class="table-wrapper" *ngIf="!chargement">
+      <table>
+        <thead>
+          <tr>
+            <th>Identifiant</th>
+            <th>Demande</th>
+            <th>Date de création</th>
+            <th>Statut</th>
+            <th>Conclusion</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let rapport of rapports">
+            <td class="id-cell">{{ rapport.id }}</td>
+            <td>{{ libelleDemande(rapport) }}</td>
+            <td>{{ rapport.dateCreation ? (rapport.dateCreation | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+
+            <td>
+              <span class="status-badge" [ngClass]="classeStatut(rapport.statut)">
+                {{ rapport.statut || 'Non défini' }}
+              </span>
+            </td>
+
+            <td class="conclusion-cell">
+              {{ rapport.conclusion || 'Aucune conclusion' }}
+            </td>
+
+            <td>
+              <div class="action-buttons">
+
+                <button type="button" class="btn-edit"
+                  (click)="modifierRapport(rapport)"
+                  [disabled]="rapport.statut === 'VALIDE' ||
+                  rapport.statut === 'ARCHIVE' || enregistrement || suppressionEnCours">
+                  Modifier
+                </button>
+
+                <button type="button" class="btn-status"
+                  *ngIf="rapport.statut === 'BROUILLON'"
+                  (click)="changerStatut(rapport, 'EN_COURS')"
+                  [disabled]="suppressionEnCours">
+                  Démarrer
+                </button>
+
+                <button type="button" class="btn-status"
+                  *ngIf="rapport.statut === 'EN_COURS'"
+                  (click)="changerStatut(rapport, 'TERMINE')"
+                  [disabled]="suppressionEnCours">
+                  Terminer
+                </button>
+
+                <button type="button" class="btn-validate"
+                  *ngIf="rapport.statut === 'TERMINE'"
+                  (click)="validerRapport(rapport)"
+                  [disabled]="suppressionEnCours">
+                  Valider
+                </button>
+
+                <button type="button" class="btn-archive"
+                  *ngIf="rapport.statut === 'VALIDE'"
+                  (click)="archiverRapport(rapport)"
+                  [disabled]="suppressionEnCours">
+                  Archiver
+                </button>
+
+                <button type="button" class="btn-delete"
+                  *ngIf="rapport.statut !== 'VALIDE' && rapport.statut !== 'ARCHIVE'"
+                  (click)="supprimerRapport(rapport)"
+                  [disabled]="suppressionEnCours || chargement">
+                  {{ suppressionEnCours ? 'Suppression...' : 'Supprimer' }}
+                </button>
+
+              </div>
+            </td>
+          </tr>
+
+          <tr *ngIf="rapports.length === 0">
+            <td colspan="6" class="empty-state">
+              Aucun rapport enregistré pour le moment.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</section>

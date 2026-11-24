@@ -1,0 +1,578 @@
+<div class="patient-page">
+
+  <!-- EN-TÊTE -->
+  <header class="page-header">
+    <div class="header-title">
+      <div class="header-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="10" cy="7" r="4"/>
+          <path d="M20 8v6M17 11h6"/>
+        </svg>
+      </div>
+
+      <div>
+        <h1>Gestion des patients</h1>
+        <p>Ajouter, consulter, modifier et partager des patients sur plusieurs cabinets médicaux.</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary"
+              (click)="chargerPatients()" [disabled]="loading">
+        <span class="button-icon">↻</span>
+        Actualiser
+      </button>
+
+      <button type="button" class="btn btn-primary"
+              (click)="ouvrirNouveauPatient()">
+        <span class="button-icon">+</span>
+        Nouveau patient
+      </button>
+    </div>
+  </header>
+
+  <!-- MESSAGES HORS FORMULAIRE -->
+  <div class="alert alert-success" *ngIf="message">
+    <span class="alert-symbol">✓</span>
+    <span>{{ message }}</span>
+    <button type="button" class="alert-close"
+            (click)="message = ''" aria-label="Fermer">×</button>
+  </div>
+
+  <div class="alert alert-danger" *ngIf="error && !afficherFormulaire">
+    <span class="alert-symbol">!</span>
+    <span>{{ error }}</span>
+    <button type="button" class="alert-close"
+            (click)="error = ''" aria-label="Fermer">×</button>
+  </div>
+
+  <!-- STATISTIQUES -->
+  <section class="stats-grid">
+    <article class="stat-card">
+      <div class="stat-icon stat-icon-blue">PT</div>
+      <div class="stat-content">
+        <span class="stat-label">Total des patients</span>
+        <strong class="stat-number">{{ patientsFiltres.length }}</strong>
+        <span class="stat-description">Patients affichés</span>
+      </div>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon stat-icon-purple">+</div>
+      <div class="stat-content">
+        <span class="stat-label">Cabinets médicaux</span>
+        <strong class="stat-number">{{ cabinets.length }}</strong>
+        <span class="stat-description">Cabinets accessibles</span>
+      </div>
+    </article>
+  </section>
+
+  <!-- LISTE DES PATIENTS -->
+  <section class="content-card">
+    <div class="section-heading">
+      <div>
+        <h2>Liste des patients</h2>
+        <p>Les identifiants sont visibles dans la première colonne.</p>
+      </div>
+
+      <span class="result-count">
+        {{ patientsFiltres.length }} résultat(s)
+      </span>
+    </div>
+
+    <!-- RECHERCHE ET FILTRES -->
+    <div class="filters-panel">
+      <div class="search-field">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="m16 16 4 4"/>
+        </svg>
+
+        <input
+          type="search"
+          name="recherchePatient"
+          [(ngModel)]="recherche"
+          placeholder="Rechercher par nom, prénom, CIN, téléphone..."
+          aria-label="Rechercher un patient"
+        />
+      </div>
+
+      <div class="filter-field" *ngIf="!estRestreintAuCabinet">
+        <label for="filtreCabinet">Cabinet médical</label>
+        <select id="filtreCabinet" name="filtreCabinet"
+                [(ngModel)]="filtreCabinet">
+          <option value="TOUS">Tous les cabinets</option>
+          <option *ngFor="let c of cabinets" [value]="c.id">
+            {{ c.nom }}
+          </option>
+        </select>
+      </div>
+
+      <button type="button" class="btn btn-reset"
+              *ngIf="recherche || (!estRestreintAuCabinet && filtreCabinet !== 'TOUS')"
+              (click)="recherche = ''; filtreCabinet = 'TOUS'">
+        Réinitialiser
+      </button>
+    </div>
+
+    <!-- CHARGEMENT -->
+    <div class="loading-state" *ngIf="loading">
+      <span class="spinner"></span>
+      <p>Chargement des patients en cours...</p>
+    </div>
+
+    <!-- TABLEAU -->
+    <div class="table-wrapper" *ngIf="!loading && patientsFiltres.length > 0">
+      <table class="patient-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Patient</th>
+            <th>CIN</th>
+            <th>Cabinets médicaux</th>
+            <th>Poids / Taille</th>
+            <th>Groupe</th>
+            <th>Mutuelle</th>
+            <th>Téléphone</th>
+            <th class="actions-column">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let p of patientsFiltres">
+            <td>
+              <span class="id-badge">{{ p.id }}</span>
+            </td>
+
+            <td>
+              <div class="person-cell">
+                <div class="person-avatar">
+                  {{ (p.nom || '?').charAt(0).toUpperCase() }}{{ (p.prenom || '?').charAt(0).toUpperCase() }}
+                </div>
+
+                <div class="person-info">
+                  <strong>{{ p.nom }} {{ p.prenom }}</strong>
+                  <span>
+                    {{ p.genre || '—' }} {{ p.dateNaissance ? '• ' + p.dateNaissance : '' }}
+                  </span>
+                </div>
+              </div>
+            </td>
+
+            <td>{{ p.cin || '—' }}</td>
+
+            <td>
+              <div class="cabinet-cell">
+                <span class="cabinet-dot"></span>
+                <span>{{ libelleCabinetsPatient(p) }}</span>
+              </div>
+            </td>
+
+            <td>
+              {{ p.poids != null ? p.poids + ' kg' : '—' }}
+              <span *ngIf="p.taille != null"> / {{ p.taille }} cm</span>
+            </td>
+
+            <td>
+              <span class="blood-badge" *ngIf="p.groupeSanguin">{{ p.groupeSanguin }}</span>
+              <span class="text-muted" *ngIf="!p.groupeSanguin">—</span>
+            </td>
+
+            <td>{{ p.mutuelle || '—' }}</td>
+
+            <td>{{ p.telephone || '—' }}</td>
+
+            <td>
+              <div class="row-actions">
+                <button type="button" class="icon-action action-edit"
+                        title="Modifier"
+                        aria-label="Modifier"
+                        (click)="modifierPatient(p)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.8" stroke-linecap="round"
+                       stroke-linejoin="round">
+                    <path d="M12 20h9"/>
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/>
+                  </svg>
+                </button>
+
+                <button type="button" class="icon-action action-delete"
+                        title="Supprimer"
+                        aria-label="Supprimer"
+                        (click)="supprimerPatient(p.id)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.8" stroke-linecap="round"
+                       stroke-linejoin="round">
+                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>
+                    <path d="M10 11v5M14 11v5"/>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- AUCUN RÉSULTAT -->
+    <div class="empty-state" *ngIf="!loading && patientsFiltres.length === 0">
+      <div class="empty-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.5" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="m16 16 4 4"/>
+        </svg>
+      </div>
+
+      <h3>Aucun patient enregistré</h3>
+      <p>Ajoutez votre premier patient ou modifiez vos critères de recherche.</p>
+
+      <button type="button" class="btn btn-primary"
+              (click)="ouvrirNouveauPatient()">
+        + Nouveau patient
+      </button>
+    </div>
+
+    <footer class="table-footer" *ngIf="!loading && patientsFiltres.length > 0">
+      <span>Affichage de {{ patientsFiltres.length }} patient(s)</span>
+    </footer>
+  </section>
+</div>
+
+<!-- ================================================== -->
+<!-- MODALE AJOUT / MODIFICATION PATIENT                -->
+<!-- ================================================== -->
+<div class="modal-backdrop"
+     *ngIf="afficherFormulaire"
+     (click)="fermerFormulaire()">
+
+  <section class="modal modal-form"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="patientFormTitle"
+           (click)="$event.stopPropagation()">
+
+    <header class="modal-header">
+      <div class="modal-heading">
+        <div class="modal-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round"
+               stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="10" cy="7" r="4"/>
+            <path d="M20 8v6M17 11h6"/>
+          </svg>
+        </div>
+
+        <div>
+          <h2 id="patientFormTitle">
+            {{ modeModification ? 'Modifier le patient' : 'Nouveau patient' }}
+          </h2>
+          <p>
+            {{ modeModification
+              ? 'Modifiez les informations du dossier patient.'
+              : 'Renseignez les informations du nouveau patient.' }}
+          </p>
+        </div>
+      </div>
+
+      <button type="button" class="modal-close"
+              (click)="fermerFormulaire()"
+              aria-label="Fermer">×</button>
+    </header>
+
+    <div class="modal-body">
+      <div class="alert alert-danger" *ngIf="error">
+        <span class="alert-symbol">!</span>
+        <span>{{ error }}</span>
+      </div>
+
+      <form #patientForm="ngForm" (ngSubmit)="enregistrerPatient()">
+
+        <!-- SECTION 1 : IDENTITÉ & AFFECTATION -->
+        <div class="form-section">
+          <h3>Informations personnelles et affectation</h3>
+          <p class="form-section-description">
+            Identité du patient, date de naissance et cabinet médical de rattachement.
+          </p>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="id">ID du patient</label>
+              <input
+                id="id"
+                type="text"
+                [value]="modeModification ? patient.id : 'Généré automatiquement'"
+                readonly
+              />
+              <small *ngIf="!modeModification">
+                L'identifiant sera attribué par le serveur (ou rattaché si le CIN existe déjà).
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label for="cabinetMedical">
+                Cabinet médical <span class="required">*</span>
+              </label>
+              <select
+                id="cabinetMedical"
+                name="cabinetMedical"
+                [ngModel]="patient.cabinetMedical?.id || ''"
+                (ngModelChange)="onCabinetSelectChange($event)"
+                [disabled]="estRestreintAuCabinet && !!patient.cabinetMedical?.id"
+                required
+              >
+                <option value="">
+                  {{ chargementCabinets ? 'Chargement...' : '-- Sélectionner un cabinet --' }}
+                </option>
+                <option *ngFor="let c of cabinets" [value]="c.id">
+                  {{ c.nom }}
+                </option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="nom">Nom <span class="required">*</span></label>
+              <input
+                id="nom"
+                name="nom"
+                type="text"
+                [(ngModel)]="patient.nom"
+                required
+                maxlength="100"
+                placeholder="Nom du patient"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="prenom">Prénom <span class="required">*</span></label>
+              <input
+                id="prenom"
+                name="prenom"
+                type="text"
+                [(ngModel)]="patient.prenom"
+                required
+                maxlength="100"
+                placeholder="Prénom du patient"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="cin">CIN</label>
+              <input
+                id="cin"
+                name="cin"
+                type="text"
+                [(ngModel)]="patient.cin"
+                maxlength="30"
+                placeholder="Ex. : BK123456"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="dateNaissance">Date de naissance</label>
+              <input
+                id="dateNaissance"
+                name="dateNaissance"
+                type="date"
+                [(ngModel)]="patient.dateNaissance"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="genre">Genre</label>
+              <select
+                id="genre"
+                name="genre"
+                [(ngModel)]="patient.genre"
+              >
+                <option value="HOMME">Homme</option>
+                <option value="FEMME">Femme</option>
+                <option value="AUTRE">Autre</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 2 : INFORMATIONS MÉDICALES -->
+        <div class="form-section">
+          <h3>Informations médicales</h3>
+          <p class="form-section-description">
+            Mensurations, groupe sanguin, couverture sociale et antécédents.
+          </p>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="poids">Poids (kg)</label>
+              <input
+                id="poids"
+                name="poids"
+                type="number"
+                step="0.1"
+                min="0"
+                max="400"
+                [(ngModel)]="patient.poids"
+                placeholder="Ex. : 72.5"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="taille">Hauteur / Taille (cm)</label>
+              <input
+                id="taille"
+                name="taille"
+                type="number"
+                step="0.5"
+                min="0"
+                max="260"
+                [(ngModel)]="patient.taille"
+                placeholder="Ex. : 175"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="groupeSanguin">Groupe sanguin</label>
+              <select
+                id="groupeSanguin"
+                name="groupeSanguin"
+                [(ngModel)]="patient.groupeSanguin"
+              >
+                <option value="">-- Non renseigné --</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="numSecuriteSociale">N° sécurité sociale</label>
+              <input
+                id="numSecuriteSociale"
+                name="numSecuriteSociale"
+                type="text"
+                [(ngModel)]="patient.numSecuriteSociale"
+                maxlength="100"
+                placeholder="Numéro de sécurité sociale"
+              />
+            </div>
+
+            <div class="form-group form-group-full">
+              <label for="mutuelle">Mutuelle / Assurance</label>
+              <select
+                id="mutuelle"
+                name="mutuelle"
+                [(ngModel)]="patient.mutuelle"
+              >
+                <option value="">-- Aucune / Non renseignée --</option>
+                <option value="CNOPS">CNOPS</option>
+                <option value="CNSS">CNSS</option>
+                <option value="AMO">AMO</option>
+                <option value="FAR">FAR</option>
+                <option value="ASSURANCE_PRIVEE">Assurance privée</option>
+              </select>
+            </div>
+
+            <div class="form-group form-group-full">
+              <label for="allergies">Allergies / Antécédents particuliers</label>
+              <input
+                id="allergies"
+                name="allergies"
+                type="text"
+                [(ngModel)]="patient.allergies"
+                maxlength="500"
+                placeholder="Ex. : Pénicilline, latex..."
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 3 : COORDONNÉES -->
+        <div class="form-section">
+          <h3>Coordonnées</h3>
+          <p class="form-section-description">
+            Téléphone, adresse e-mail et adresse de résidence du patient.
+          </p>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="telephone">Téléphone</label>
+              <input
+                id="telephone"
+                name="telephone"
+                type="tel"
+                [(ngModel)]="patient.telephone"
+                maxlength="30"
+                placeholder="Numéro de téléphone"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="email">Adresse e-mail</label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                [(ngModel)]="patient.email"
+                maxlength="150"
+                placeholder="patient@exemple.ma"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="ville">Ville</label>
+              <input
+                id="ville"
+                name="ville"
+                type="text"
+                [(ngModel)]="patient.ville"
+                maxlength="100"
+                placeholder="Ex. : Casablanca"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="adresse">Adresse</label>
+              <input
+                id="adresse"
+                name="adresse"
+                type="text"
+                [(ngModel)]="patient.adresse"
+                maxlength="255"
+                placeholder="Quartier, rue, numéro..."
+              />
+            </div>
+          </div>
+        </div>
+
+        <footer class="modal-footer">
+          <button type="button" class="btn btn-secondary"
+                  (click)="fermerFormulaire()"
+                  [disabled]="loading">
+            Annuler
+          </button>
+
+          <button type="submit" class="btn btn-primary"
+                  [disabled]="loading || !patientForm.valid">
+            <span *ngIf="loading" class="button-spinner"></span>
+            {{
+              loading
+                ? 'Traitement...'
+                : (modeModification
+                    ? 'Enregistrer les modifications'
+                    : 'Ajouter le patient')
+            }}
+          </button>
+        </footer>
+
+      </form>
+    </div>
+  </section>
+</div>

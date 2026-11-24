@@ -1,0 +1,663 @@
+<div class="medecin-page">
+
+  <!-- EN-TÊTE -->
+  <header class="page-header no-print">
+
+    <div>
+      <span class="surtitle">ESPACE MÉDECIN</span>
+
+      <h1>Résultats et rapports d'analyse</h1>
+
+      <p>
+        Consultez les résultats de vos patients et les rapports validés par le laboratoire.
+      </p>
+    </div>
+
+    <div class="header-actions">
+
+      <div class="notification-counter">
+        <span class="notification-icon">!</span>
+
+        <span>{{ nombreNotificationsNonLues() }}</span>
+
+        <small>Notification(s) non lue(s)</small>
+      </div>
+
+      <button
+        class="btn-secondary"
+        type="button"
+        (click)="recharger()">
+        Actualiser
+      </button>
+
+      <button
+        class="btn-primary"
+        type="button"
+        (click)="imprimerTousLesResultats()">
+        Imprimer les rapports
+      </button>
+
+    </div>
+
+  </header>
+
+  <!-- ERREUR -->
+  <div class="alert-error no-print" *ngIf="erreur">
+    {{ erreur }}
+  </div>
+
+  <!-- MESSAGE -->
+  <div class="alert-success no-print" *ngIf="message">
+    {{ message }}
+  </div>
+
+  <!-- NOTIFICATIONS -->
+  <section
+    class="notifications-section no-print"
+    *ngIf="notifications.length > 0">
+
+    <div class="section-heading">
+
+      <div>
+        <h2>Notifications du laboratoire</h2>
+
+        <p>
+          Informations concernant les rapports et résultats disponibles.
+        </p>
+      </div>
+
+    </div>
+
+    <article
+      class="notification-item"
+      *ngFor="let notification of notifications"
+      [class.unread]="!notification.lue">
+
+      <div class="notification-mark"></div>
+
+      <div class="notification-content">
+
+        <strong>{{ notification.titre }}</strong>
+
+        <p>{{ notification.message }}</p>
+
+        <small>
+          {{ afficherDate(notification.dateCreation) }}
+        </small>
+
+      </div>
+
+      <button
+        *ngIf="!notification.lue"
+        class="btn-secondary"
+        type="button"
+        (click)="marquerNotificationLue(notification)">
+        Marquer comme lue
+      </button>
+
+      <span
+        class="notification-status"
+        *ngIf="notification.lue">
+        Lue
+      </span>
+
+    </article>
+
+  </section>
+
+  <!-- STATISTIQUES -->
+  <section class="stats-grid no-print">
+
+    <article class="stat-card">
+
+      <span class="stat-label">Rapports reçus</span>
+
+      <strong>{{ nombreRapportsRecus }}</strong>
+
+      <small>Tous les rapports disponibles</small>
+
+    </article>
+
+    <article class="stat-card">
+
+      <span class="stat-label">Rapports validés</span>
+
+      <strong>{{ nombreRapportsValides }}</strong>
+
+      <small>Rapports validés par le laboratoire</small>
+
+    </article>
+
+    <article class="stat-card">
+
+      <span class="stat-label">Résultats disponibles</span>
+
+      <strong>{{ nombreResultats }}</strong>
+
+      <small>Résultats d'analyses associés</small>
+
+    </article>
+
+  </section>
+
+  <!-- LISTE DES RAPPORTS -->
+  <section class="reports-section no-print">
+
+    <div class="section-heading">
+
+      <div>
+        <h2>Mes rapports</h2>
+
+        <p>
+          Les rapports associés à vos demandes d'analyse.
+        </p>
+      </div>
+
+      <span class="total-reports">
+        {{ rapports.length }} rapport(s)
+      </span>
+
+    </div>
+
+    <!-- CHARGEMENT -->
+    <div class="loading-state" *ngIf="chargement">
+      Chargement des rapports...
+    </div>
+
+    <!-- AUCUN RAPPORT -->
+    <div
+      class="empty-state"
+      *ngIf="!chargement && rapports.length === 0">
+
+      <h3>Aucun rapport disponible</h3>
+
+      <p>
+        Les rapports validés par le laboratoire apparaîtront ici.
+      </p>
+
+    </div>
+
+    <!-- CARTES -->
+    <div
+      class="report-grid"
+      *ngIf="!chargement && rapports.length > 0">
+
+      <article
+        class="report-card"
+        *ngFor="let rapport of rapports">
+
+        <div class="report-card-header">
+
+          <div class="report-icon">R</div>
+
+          <span
+            class="status"
+            [ngClass]="classeStatut(rapport.statut)">
+            {{ statutLisible(rapport.statut) }}
+          </span>
+
+        </div>
+
+        <h3>Rapport {{ rapport.id }}</h3>
+
+        <div class="report-information">
+
+          <p>
+            <span>Référence demande</span>
+
+            <strong>
+              {{ referenceDemande(rapport) }}
+            </strong>
+          </p>
+
+          <p>
+            <span>Patient</span>
+
+            <strong>
+              {{ nomPatient(rapport) }}
+            </strong>
+          </p>
+
+          <p>
+            <span>Date de création</span>
+
+            <strong>
+              {{ afficherDate(rapport.dateCreation) }}
+            </strong>
+          </p>
+
+          <p>
+            <span>Nombre de résultats</span>
+
+            <strong>
+              {{ rapport.resultats?.length ?? 0 }}
+            </strong>
+          </p>
+
+        </div>
+
+        <div
+          class="report-conclusion"
+          *ngIf="rapport.conclusion">
+
+          <span>Conclusion</span>
+
+          <p>{{ rapport.conclusion }}</p>
+
+        </div>
+
+        <div class="report-actions">
+
+          <button
+            type="button"
+            class="btn-primary"
+            (click)="ouvrirRapport(rapport)">
+            Consulter
+          </button>
+
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="imprimerRapport(rapport)">
+            Imprimer
+          </button>
+
+        </div>
+
+      </article>
+
+    </div>
+
+  </section>
+
+  <!-- APERÇU DU RAPPORT À L'ÉCRAN -->
+  <section
+    class="print-document screen-preview"
+    *ngIf="rapportSelectionne as rapport">
+
+    <div class="preview-toolbar no-print">
+
+      <div>
+        <h2>Consultation du rapport</h2>
+
+        <p>
+          Rapport {{ rapport.id }}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="btn-secondary"
+        (click)="fermerRapport()">
+        Fermer
+      </button>
+
+    </div>
+
+    <div class="print-header">
+
+      <div>
+        <h1>LabConnect</h1>
+
+        <p>Rapport de résultats d'analyses médicales</p>
+      </div>
+
+      <div class="print-reference">
+
+        <strong>{{ rapport.id }}</strong>
+
+        <span>{{ referenceDemande(rapport) }}</span>
+
+        <span>
+          {{ statutLisible(rapport.statut) }}
+        </span>
+
+      </div>
+
+    </div>
+
+    <hr>
+
+    <div class="print-patient">
+
+      <h2>Informations du patient</h2>
+
+      <p>
+        <strong>Nom complet :</strong>
+        {{ nomPatient(rapport) }}
+      </p>
+
+      <p>
+        <strong>Identifiant patient :</strong>
+        {{ rapport.demande?.patient?.id || '—' }}
+      </p>
+
+      <p>
+        <strong>Référence de la demande :</strong>
+        {{ referenceDemande(rapport) }}
+      </p>
+
+      <p>
+        <strong>Date du rapport :</strong>
+        {{ afficherDate(rapport.dateCreation) }}
+      </p>
+
+    </div>
+
+    <div class="print-results">
+
+      <h2>Résultats des analyses</h2>
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>Analyse</th>
+            <th>Résultat</th>
+            <th>Unité</th>
+            <th>Valeurs de référence</th>
+            <th>Interprétation</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let resultat of rapport.resultats">
+
+            <td>{{ nomTest(resultat) }}</td>
+
+            <td>
+              <strong
+                [class.abnormal]="resultat.anormal === true">
+                {{ afficherValeur(resultat.valeur) }}
+              </strong>
+            </td>
+
+            <td>{{ resultat.unite || '—' }}</td>
+
+            <td>{{ afficherReference(resultat) }}</td>
+
+            <td>
+              {{ resultat.interpretation || resultat.commentaire || '—' }}
+            </td>
+
+          </tr>
+
+          <tr *ngIf="!rapport.resultats?.length">
+
+            <td colspan="5">
+              Aucun résultat associé à ce rapport.
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- DOCUMENTS PDF ASSOCIÉS À LA DEMANDE -->
+    <div class="print-pdf-section no-print">
+
+      <h2>Documents PDF associés à la demande</h2>
+
+      <p *ngIf="chargementDocumentsPdf">
+        Chargement des documents PDF...
+      </p>
+
+      <div class="alert-error" *ngIf="erreurDocumentsPdf">
+        {{ erreurDocumentsPdf }}
+      </div>
+
+      <ul
+        class="pdf-list"
+        *ngIf="!chargementDocumentsPdf && documentsPdfDemande.length > 0">
+
+        <li *ngFor="let doc of documentsPdfDemande">
+          <span>{{ nomDocumentPdf(doc) }}</span>
+
+          <div class="pdf-actions">
+            <button
+              type="button"
+              class="btn-primary"
+              (click)="afficherPdfDansComposant(doc)">
+              Afficher ici
+            </button>
+
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="ouvrirPdfNouvelOnglet(doc)">
+              Nouvel onglet
+            </button>
+
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="telechargerDocumentPdf(doc)">
+              Télécharger
+            </button>
+          </div>
+        </li>
+
+      </ul>
+
+      <p *ngIf="!chargementDocumentsPdf && !erreurDocumentsPdf && documentsPdfDemande.length === 0">
+        Aucun document PDF associé à cette demande.
+      </p>
+
+      <!-- LECTEUR PDF INTÉGRÉ DANS LE COMPOSANT -->
+      <div class="pdf-viewer-box" *ngIf="pdfApercuUrl">
+
+        <div class="pdf-viewer-header">
+          <strong>Aperçu : {{ pdfApercuTitre }}</strong>
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="fermerApercuPdf()">
+            Masquer le PDF
+          </button>
+        </div>
+
+        <iframe
+          class="pdf-iframe"
+          [src]="pdfApercuUrl"
+          title="Aperçu du document PDF">
+        </iframe>
+
+      </div>
+
+    </div>
+
+    <div class="print-conclusion">
+
+      <h2>Conclusion médicale</h2>
+
+      <p>
+        {{ rapport.conclusion || 'Aucune conclusion renseignée.' }}
+      </p>
+
+    </div>
+
+    <div
+      class="print-comment"
+      *ngIf="rapport.commentaire">
+
+      <h2>Commentaire</h2>
+
+      <p>{{ rapport.commentaire }}</p>
+
+    </div>
+
+    <footer class="print-footer">
+
+      <p>Document généré depuis LabConnect.</p>
+
+      <p>
+        Les résultats doivent être interprétés par un professionnel de santé.
+      </p>
+
+    </footer>
+
+    <div class="print-actions no-print">
+
+      <button
+        type="button"
+        class="btn-secondary"
+        (click)="fermerRapport()">
+        Fermer
+      </button>
+
+      <button
+        type="button"
+        class="btn-primary"
+        (click)="imprimerRapport(rapport)">
+        Imprimer ce rapport
+      </button>
+
+    </div>
+
+  </section>
+
+  <!-- IMPRESSION DE TOUS LES RAPPORTS -->
+  <div
+    class="print-all-document"
+    *ngIf="modeImpressionTous">
+
+    <section
+      class="print-document"
+      *ngFor="let rapport of rapports">
+
+      <div class="print-header">
+
+        <div>
+          <h1>LabConnect</h1>
+
+          <p>Rapport de résultats d'analyses médicales</p>
+        </div>
+
+        <div class="print-reference">
+
+          <strong>{{ rapport.id }}</strong>
+
+          <span>{{ referenceDemande(rapport) }}</span>
+
+        </div>
+
+      </div>
+
+      <hr>
+
+      <div class="print-patient">
+
+        <h2>Informations du patient</h2>
+
+        <p>
+          <strong>Nom complet :</strong>
+          {{ nomPatient(rapport) }}
+        </p>
+
+        <p>
+          <strong>Référence de la demande :</strong>
+          {{ referenceDemande(rapport) }}
+        </p>
+
+        <p>
+          <strong>Date du rapport :</strong>
+          {{ afficherDate(rapport.dateCreation) }}
+        </p>
+
+        <p>
+          <strong>Statut :</strong>
+          {{ statutLisible(rapport.statut) }}
+        </p>
+
+      </div>
+
+      <div class="print-results">
+
+        <h2>Résultats des analyses</h2>
+
+        <table>
+
+          <thead>
+            <tr>
+              <th>Analyse</th>
+              <th>Résultat</th>
+              <th>Unité</th>
+              <th>Valeurs de référence</th>
+              <th>Interprétation</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            <tr *ngFor="let resultat of rapport.resultats">
+
+              <td>{{ nomTest(resultat) }}</td>
+
+              <td>
+                <strong
+                  [class.abnormal]="resultat.anormal === true">
+                  {{ afficherValeur(resultat.valeur) }}
+                </strong>
+              </td>
+
+              <td>{{ resultat.unite || '—' }}</td>
+
+              <td>{{ afficherReference(resultat) }}</td>
+
+              <td>
+                {{ resultat.interpretation || resultat.commentaire || '—' }}
+              </td>
+
+            </tr>
+
+            <tr *ngIf="!rapport.resultats?.length">
+              <td colspan="5">
+                Aucun résultat associé à ce rapport.
+              </td>
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <div class="print-conclusion">
+
+        <h2>Conclusion médicale</h2>
+
+        <p>
+          {{ rapport.conclusion || 'Aucune conclusion renseignée.' }}
+        </p>
+
+      </div>
+
+      <div
+        class="print-comment"
+        *ngIf="rapport.commentaire">
+
+        <h2>Commentaire</h2>
+
+        <p>{{ rapport.commentaire }}</p>
+
+      </div>
+
+      <footer class="print-footer">
+
+        <p>Document généré depuis LabConnect.</p>
+
+        <p>
+          Les résultats doivent être interprétés par un professionnel de santé.
+        </p>
+
+      </footer>
+
+    </section>
+
+  </div>
+
+</div>

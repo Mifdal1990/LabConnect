@@ -1,0 +1,36 @@
+<div class="application">
+  <header class="header">
+    <div class="header-container">
+      <!-- Logo avec icône médicale intégrée en SVG -->
+      <div class="logo" routerLink="/accueil">
+        <div class="logo-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3h6v5l4 9a2 2 0 0 1-1.8 2.8H6.8A2 2 0 0 1 5 17l4-9V3z"/>
+            <path d="M6.5 14h11"/>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <h1>Lab<span>Connect</span></h1>
+          <p>Gestion de laboratoire médical</p>
+        </div>
+      </div>
+
+      <!-- Navigation principale -->
+      <nav class="navigation">
+        <a
+          routerLink="/accueil"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }">
+          Accueil
+        </a>
+        
+      </nav>
+
+    
+    </div>
+  </header>
+
+  <main class="contenu">
+    <router-outlet></router-outlet>
+  </main>
+</div>

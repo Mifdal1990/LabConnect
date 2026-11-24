@@ -1,0 +1,362 @@
+<div class="page">
+
+  <nav class="breadcrumb" aria-label="Fil d'Ariane">
+    <span>Administration</span>
+    <span class="sep">/</span>
+    <span class="current">Médecins</span>
+  </nav>
+
+  <div class="header">
+    <div>
+      <h1>Médecins</h1>
+      <p>Gestion des médecins et de leurs affectations aux cabinets médicaux.</p>
+    </div>
+
+    <button type="button" class="btn btn-primary" (click)="nouveauMedecin()">
+      + Nouveau médecin
+    </button>
+  </div>
+
+  <!-- Cartes statistiques -->
+  <div class="stats-grid" *ngIf="!chargement">
+    <div class="stat-card">
+      <div class="stat-icon stat-icon-blue">M</div>
+      <div class="stat-info">
+        <span class="stat-label">Total médecins</span>
+        <strong class="stat-value">{{ totalMedecins }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon stat-icon-green">A</div>
+      <div class="stat-info">
+        <span class="stat-label">Médecins actifs</span>
+        <strong class="stat-value">{{ medecinsActifsCount }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon stat-icon-amber">I</div>
+      <div class="stat-info">
+        <span class="stat-label">Médecins inactifs</span>
+        <strong class="stat-value">{{ medecinsInactifsCount }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="message" class="message success">{{ message }}</div>
+  <div *ngIf="erreur && !modeFormulaire" class="message error">{{ erreur }}</div>
+
+  <div *ngIf="chargement && !modeFormulaire" class="loading">
+    Chargement des médecins...
+  </div>
+
+  <!-- Liste des médecins -->
+  <div *ngIf="!chargement" class="card">
+    <div class="card-header list-header">
+      <div>
+        <h2>Liste des médecins</h2>
+        <p class="card-subtitle">Consultez et gérez les médecins.</p>
+      </div>
+
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          type="text"
+          class="search-input"
+          [(ngModel)]="recherche"
+          placeholder="Rechercher un médecin...">
+      </div>
+    </div>
+
+    <div *ngIf="medecinsFiltres.length > 0" class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>MÉDECIN</th>
+            <th>LICENCE</th>
+            <th>CONTACT</th>
+            <th>SPÉCIALITÉ</th>
+            <th>CABINET MÉDICAL</th>
+            <th>STATUT</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let medecin of medecinsFiltres">
+            <td>
+              <div class="person-cell">
+                <span class="avatar">{{ initiales(medecin) }}</span>
+                <div class="person-meta">
+                  <strong class="person-name">{{ medecin.prenom }} {{ medecin.nom }}</strong>
+                  <span class="person-sub">{{ medecin.id }}</span>
+                </div>
+              </div>
+            </td>
+
+            <td>
+              <span class="code-pill">{{ medecin.numeroLicence || '-' }}</span>
+            </td>
+
+            <td>
+              <div class="contact-cell">
+                <span class="contact-email">{{ medecin.email || '-' }}</span>
+                <span class="contact-phone">{{ medecin.telephone || '-' }}</span>
+              </div>
+            </td>
+
+            <td>{{ medecin.specialite || '-' }}</td>
+
+            <td>
+              <span *ngIf="medecin.cabinetMedical?.nom; else sansCabinet"
+                    class="lab-badge">
+                {{ medecin.cabinetMedical?.nom }}
+              </span>
+              <ng-template #sansCabinet>
+                <span class="muted-italic">Aucun cabinet</span>
+              </ng-template>
+            </td>
+
+            <td>
+              <span class="status"
+                    [class.active]="medecin.actif"
+                    [class.inactive]="!medecin.actif">
+                <span class="status-dot"></span>
+                {{ medecin.actif ? 'Actif' : 'Inactif' }}
+              </span>
+            </td>
+
+            <td>
+              <div class="actions">
+                <button type="button" class="btn-soft btn-soft-neutral"
+                        (click)="afficherDetails(medecin)">
+                  Détails
+                </button>
+                <button type="button" class="btn-soft btn-soft-blue"
+                        (click)="modifierMedecin(medecin)">
+                  Modifier
+                </button>
+                <button type="button" class="btn-soft btn-soft-amber"
+                        (click)="changerStatut(medecin)">
+                  {{ medecin.actif ? 'Désactiver' : 'Activer' }}
+                </button>
+                <button type="button" class="btn-soft btn-soft-red"
+                        (click)="supprimerMedecin(medecin)">
+                  Supprimer
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="table-footer">
+        {{ medecinsFiltres.length }} médecin(s) affiché(s)
+      </div>
+    </div>
+
+    <div *ngIf="medecinsFiltres.length === 0" class="empty">
+      {{ recherche.trim() ? 'Aucun médecin ne correspond à votre recherche.' : 'Aucun médecin enregistré.' }}
+    </div>
+  </div>
+
+  <!-- Formulaire flottant création / modification -->
+  <div *ngIf="modeFormulaire" class="overlay" (click)="annuler()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <div>
+          <h2>{{ modeModification ? 'Modifier le médecin' : 'Nouveau médecin' }}</h2>
+          <p class="card-subtitle">
+            {{ modeModification
+              ? 'Mettez à jour les informations du médecin.'
+              : "L'identifiant sera attribué automatiquement à l'enregistrement." }}
+          </p>
+        </div>
+
+        <button type="button" class="close" (click)="annuler()" aria-label="Fermer">×</button>
+      </div>
+
+      <div *ngIf="erreur" class="message error modal-alert">
+        {{ erreur }}
+      </div>
+
+      <div class="form-grid">
+
+        <div class="form-group" *ngIf="modeModification">
+          <label for="medecinId">Identifiant du médecin</label>
+          <input
+            id="medecinId"
+            type="text"
+            [value]="medecinFormulaire.id"
+            readonly>
+          <small>Cet identifiant ne peut pas être modifié.</small>
+        </div>
+
+        <div class="form-group">
+          <label for="nom">Nom *</label>
+          <input id="nom" name="nom" type="text"
+                 [(ngModel)]="medecinFormulaire.nom"
+                 placeholder="Saisir le nom">
+        </div>
+
+        <div class="form-group">
+          <label for="prenom">Prénom *</label>
+          <input id="prenom" name="prenom" type="text"
+                 [(ngModel)]="medecinFormulaire.prenom"
+                 placeholder="Saisir le prénom">
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email"
+                 [(ngModel)]="medecinFormulaire.email"
+                 placeholder="medecin@exemple.com">
+        </div>
+
+        <div class="form-group">
+          <label for="telephone">Téléphone</label>
+          <input id="telephone" name="telephone" type="text"
+                 [(ngModel)]="medecinFormulaire.telephone"
+                 placeholder="Numéro de téléphone">
+        </div>
+
+        <div class="form-group">
+          <label for="numeroLicence">Numéro de licence *</label>
+          <input id="numeroLicence" name="numeroLicence" type="text"
+                 [(ngModel)]="medecinFormulaire.numeroLicence"
+                 placeholder="Ex. LIC-001">
+        </div>
+
+        <div class="form-group">
+          <label for="specialite">Spécialité *</label>
+          <input id="specialite" name="specialite" type="text"
+                 [(ngModel)]="medecinFormulaire.specialite"
+                 placeholder="Ex. Biologie médicale">
+        </div>
+
+        <div class="form-group">
+          <label for="cabinetMedical">Cabinet médical</label>
+          <select
+            id="cabinetMedical"
+            name="cabinetMedical"
+            [(ngModel)]="medecinFormulaire.cabinetMedical"
+            [compareWith]="comparerCabinets"
+            [disabled]="chargementCabinets">
+            <option [ngValue]="null">Aucun cabinet sélectionné</option>
+            <option *ngFor="let cabinet of cabinetsMedicaux" [ngValue]="cabinet">
+              {{ cabinet.nom }}{{ cabinet['ville'] ? ' — ' + cabinet['ville'] : '' }}
+            </option>
+          </select>
+          <small *ngIf="chargementCabinets">Chargement des cabinets...</small>
+          <small *ngIf="!chargementCabinets && cabinetsMedicaux.length === 0">
+            Aucun cabinet disponible.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="role">Rôle</label>
+          <select id="role" name="role" [(ngModel)]="medecinFormulaire.role">
+            <option value="MEDECIN">Médecin</option>
+            <option value="ADMIN">Administrateur</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="motDePasseHash">Mot de passe</label>
+          <input id="motDePasseHash" name="motDePasseHash" type="password"
+                 [(ngModel)]="medecinFormulaire.motDePasseHash"
+                 placeholder="Créer un mot de passe">
+        </div>
+
+        <div class="form-group checkbox-group form-group-full">
+          <label>
+            <input type="checkbox" name="actif"
+                   [(ngModel)]="medecinFormulaire.actif">
+            Compte actif
+          </label>
+        </div>
+
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary"
+                [disabled]="enregistrement" (click)="annuler()">
+          Annuler
+        </button>
+
+        <button type="button" class="btn btn-primary"
+                [disabled]="enregistrement"
+                (click)="enregistrerMedecin()">
+          {{ enregistrement ? 'Enregistrement...' :
+             (modeModification ? 'Enregistrer' : 'Créer le médecin') }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modale de détails -->
+  <div *ngIf="medecinSelectionne" class="overlay"
+       (click)="fermerDetails()">
+    <div class="details-card" (click)="$event.stopPropagation()">
+      <div class="details-header">
+        <h2>Détails du médecin</h2>
+        <button type="button" class="close" (click)="fermerDetails()" aria-label="Fermer">×</button>
+      </div>
+
+      <div class="details-body">
+        <div class="detail">
+          <span>ID</span>
+          <strong>{{ medecinSelectionne.id }}</strong>
+        </div>
+        <div class="detail">
+          <span>Nom complet</span>
+          <strong>{{ medecinSelectionne.prenom }} {{ medecinSelectionne.nom }}</strong>
+        </div>
+        <div class="detail">
+          <span>Spécialité</span>
+          <strong>{{ medecinSelectionne.specialite || '-' }}</strong>
+        </div>
+        <div class="detail">
+          <span>Numéro de licence</span>
+          <strong>{{ medecinSelectionne.numeroLicence || '-' }}</strong>
+        </div>
+        <div class="detail">
+          <span>Cabinet médical</span>
+          <strong>{{ medecinSelectionne.cabinetMedical?.nom || 'Aucun cabinet associé' }}</strong>
+        </div>
+        <div class="detail">
+          <span>Adresse du cabinet</span>
+          <strong>{{ medecinSelectionne.cabinetMedical?.adresse || '-' }}</strong>
+        </div>
+        <div class="detail">
+          <span>Ville du cabinet</span>
+          <strong>{{ medecinSelectionne.cabinetMedical?.['ville'] || '-' }}</strong>
+        </div>
+        <div class="detail">
+          <span>Téléphone du cabinet</span>
+          <strong>{{ medecinSelectionne.cabinetMedical?.telephone || '-' }}</strong>
+        </div>
+        <div class="detail">
+          <span>Email</span>
+          <strong>{{ medecinSelectionne.email || '-' }}</strong>
+        </div>
+        <div class="detail">
+          <span>Téléphone du médecin</span>
+          <strong>{{ medecinSelectionne.telephone || '-' }}</strong>
+        </div>
+        <div class="detail">
+          <span>Rôle</span>
+          <strong>{{ medecinSelectionne.role }}</strong>
+        </div>
+        <div class="detail">
+          <span>Statut</span>
+          <strong>{{ medecinSelectionne.actif ? 'Actif' : 'Inactif' }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

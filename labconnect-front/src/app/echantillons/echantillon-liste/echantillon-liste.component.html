@@ -1,0 +1,231 @@
+<div class="page-echantillons">
+
+  <!-- En-tête -->
+  <header class="entete">
+    <div class="entete-texte">
+      <h1>Gestion des échantillons</h1>
+      <p>Création, suivi, contrôle et impression des étiquettes des échantillons.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn-action btn-bleu btn-actualiser"
+      (click)="chargerEchantillons()"
+      [disabled]="chargement">
+      {{ chargement ? 'Chargement...' : 'Actualiser' }}
+    </button>
+  </header>
+
+  <!-- Messages -->
+  <div class="message succes" *ngIf="message" role="status">
+    {{ message }}
+  </div>
+
+  <div class="message erreur" *ngIf="erreur" role="alert">
+    {{ erreur }}
+  </div>
+
+  <div class="message erreur" *ngIf="erreurDemandes" role="alert">
+    {{ erreurDemandes }}
+  </div>
+
+  <!-- Indicateurs -->
+  <section class="statistiques">
+    <article class="stat-card stat-total">
+      <div class="stat-libelle">Total des échantillons</div>
+      <div class="stat-valeur">{{ echantillons.length }}</div>
+    </article>
+
+    <article class="stat-card stat-attente">
+      <div class="stat-libelle">En attente de prélèvement</div>
+      <div class="stat-valeur">{{ nombreEnAttente }}</div>
+    </article>
+
+    <article class="stat-card stat-transit">
+      <div class="stat-libelle">En transit</div>
+      <div class="stat-valeur">{{ nombreEnTransit }}</div>
+    </article>
+
+    <article class="stat-card stat-recus">
+      <div class="stat-libelle">Reçus au laboratoire</div>
+      <div class="stat-valeur">{{ nombreRecus }}</div>
+    </article>
+  </section>
+
+  <!-- Création d'un échantillon -->
+  <section class="bloc">
+    <div class="bloc-entete">
+      <div>
+        <h2>Créer un échantillon</h2>
+        <p>Sélectionne une demande d'analyse qui est encore en attente.</p>
+      </div>
+    </div>
+
+    <form class="form-creation" (ngSubmit)="creerEchantillon()">
+      <div class="champ">
+        <label for="demandeId">Demande d'analyse</label>
+
+        <select
+          id="demandeId"
+          name="demandeId"
+          [(ngModel)]="demandeId"
+          [disabled]="chargementDemandes || creationEnCours"
+          required>
+
+          <option value="">
+            {{
+              chargementDemandes
+                ? 'Chargement des demandes...'
+                : 'Sélectionner une demande'
+            }}
+          </option>
+
+          <option
+            *ngFor="let demande of demandesEnAttente"
+            [value]="demande.id">
+            {{ demande.reference || demande.id }}
+            <ng-container *ngIf="demande.patient">
+              — {{ demande.patient.nom }} {{ demande.patient.prenom }}
+            </ng-container>
+          </option>
+        </select>
+
+        <small *ngIf="!chargementDemandes && demandesEnAttente.length === 0">
+          Aucune demande en attente disponible.
+        </small>
+      </div>
+
+      <button
+        type="submit"
+        class="btn-action btn-vert"
+        [disabled]="creationEnCours || chargementDemandes || demandesEnAttente.length === 0">
+        {{ creationEnCours ? 'Création en cours...' : 'Créer l’échantillon' }}
+      </button>
+    </form>
+  </section>
+
+  <!-- Liste des échantillons -->
+  <section class="bloc">
+    <div class="bloc-entete bloc-entete-liste">
+      <div>
+        <h2>Liste des échantillons</h2>
+        <p>Consulte les références, les demandes associées et les statuts.</p>
+      </div>
+
+      <div class="recherche">
+        <label for="rechercheEchantillon">Rechercher</label>
+        <input
+          id="rechercheEchantillon"
+          name="rechercheEchantillon"
+          type="search"
+          [(ngModel)]="recherche"
+          placeholder="Référence, demande ou statut..." />
+      </div>
+    </div>
+
+    <!-- Chargement -->
+    <div class="etat-chargement" *ngIf="chargement">
+      <span class="spinner"></span>
+      <span>Chargement des échantillons...</span>
+    </div>
+
+    <!-- Tableau -->
+    <div class="table-conteneur" *ngIf="!chargement">
+      <table>
+        <thead>
+          <tr>
+            <th>Référence</th>
+            <th>Code QR</th>
+            <th>Demande d'analyse</th>
+            <th>Date de prélèvement</th>
+            <th>Statut</th>
+            <th class="colonne-actions">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let e of echantillonsFiltres">
+            <td>
+              <strong>{{ afficherIdentifiant(e) }}</strong>
+            </td>
+
+            <td>
+              <span class="code-qr" *ngIf="e.codeBarreQR">
+                {{ e.codeBarreQR }}
+              </span>
+              <span class="texte-secondaire" *ngIf="!e.codeBarreQR">
+                Non généré
+              </span>
+            </td>
+
+            <td>
+              <span *ngIf="e.demande">
+                {{ e.demande.reference || e.demande.id }}
+              </span>
+              <span class="texte-secondaire" *ngIf="!e.demande">
+                Demande non renseignée
+              </span>
+            </td>
+
+            <td>
+              {{ e.datePrelevement ? (e.datePrelevement | date:'dd/MM/yyyy HH:mm') : '—' }}
+            </td>
+
+            <td>
+              <span
+                class="badge-statut"
+                [ngClass]="'statut-' + (e.statut || '').toLowerCase()">
+                {{ libelleStatut(e.statut) }}
+              </span>
+            </td>
+
+            <td class="actions">
+              <!-- Impression de l'étiquette QR -->
+              <button
+                type="button"
+                class="btn-action btn-bleu"
+                (click)="imprimerEtiquette(e)"
+                [disabled]="!e.codeBarreQR"
+                title="Imprimer l'étiquette avec le code QR">
+                Imprimer l'étiquette
+              </button>
+
+              <!-- Changement de statut autorisé uniquement si EN_ATTENTE_PRELEVEMENT -->
+              <button
+                *ngIf="e.statut === 'EN_ATTENTE_PRELEVEMENT'"
+                type="button"
+                class="btn-action btn-orange"
+                (click)="marquerPreleve(e)">
+                Marquer prélevé
+              </button>
+
+              <span
+                *ngIf="e.statut !== 'EN_ATTENTE_PRELEVEMENT'"
+                class="texte-secondaire">
+                Changement de statut interdit
+              </span>
+            </td>
+          </tr>
+
+          <!-- Aucun résultat -->
+          <tr *ngIf="echantillonsFiltres.length === 0">
+            <td colspan="6" class="aucun-resultat">
+              <ng-container *ngIf="recherche.trim()">
+                Aucun échantillon ne correspond à la recherche.
+              </ng-container>
+              <ng-container *ngIf="!recherche.trim()">
+                Aucun échantillon disponible.
+              </ng-container>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pied-liste" *ngIf="!chargement">
+      {{ echantillonsFiltres.length }}
+      résultat(s) affiché(s) sur {{ echantillons.length }} échantillon(s).
+    </div>
+  </section>
+
+</div>
